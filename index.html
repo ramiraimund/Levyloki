@@ -538,6 +538,7 @@
         <div id="modalArtist" class="artist"></div>
         <div id="modalYear" class="meta"></div>
       </div>
+      <button type="button" class="btn-secondary btn-sm" onclick="downloadCoverToDevice()">Tallenna kansi</button>
     </div>
 
     <div class="auto-score-card">
@@ -672,6 +673,55 @@
   function addToQueueById(id) {
     const album = albumRegistry[id];
     if (album) addToQueue(album);
+  }
+
+  function slugifyFilename(text) {
+    const base = String(text || 'kansikuva')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return base || 'kansikuva';
+  }
+
+  async function downloadCoverToDevice() {
+    const coverUrl = activeAlbum && activeAlbum.cover;
+    if (!coverUrl || coverUrl.startsWith('data:image/svg+xml')) {
+      showToast('Kansikuvaa ei ole saatavilla tallennettavaksi');
+      return;
+    }
+
+    const fileBase = slugifyFilename(`${activeAlbum.artist || ''}-${activeAlbum.title || ''}`);
+    try {
+      const response = await fetch(coverUrl);
+      if (!response.ok) throw new Error('Network error');
+      const blob = await response.blob();
+      const ext = blob.type.includes('png')
+        ? 'png'
+        : blob.type.includes('webp')
+          ? 'webp'
+          : 'jpg';
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `${fileBase}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+      showToast('Kansi tallennettu laitteelle');
+    } catch {
+      const a = document.createElement('a');
+      a.href = coverUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.download = `${fileBase}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Avattiin kansikuva');
+    }
   }
 
   function clampHalfStar(val) {
@@ -1008,7 +1058,7 @@
           artist: item.artistName || 'Tuntematon artisti',
           title: item.collectionName || 'Nimetön albumi',
           year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
-          cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '300x300') : placeholderCover()
+          cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '600x600') : placeholderCover()
         };
         registerAlbum(album);
 
