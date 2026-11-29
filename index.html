@@ -1,1 +1,724 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b131e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Levyloki</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230d1724'/%3E%3Ccircle cx='54' cy='58' r='36' fill='%23162231' stroke='%2323c483' stroke-width='2'/%3E%3Ccircle cx='54' cy='58' r='28' fill='none' stroke='%2323c483' stroke-opacity='.35' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='58' r='20' fill='none' stroke='%2323c483' stroke-opacity='.35' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='58' r='11' fill='%2323c483'/%3E%3Ccircle cx='54' cy='58' r='3' fill='%230d1724'/%3E%3Cg fill='%2334e89e' stroke='%230d1724' stroke-width='1.5'%3E%3Crect x='23' y='34' width='5' height='22' rx='2.5'/%3E%3Crect x='37' y='36' width='5' height='20' rx='2.5'/%3E%3Crect x='22' y='50' width='21' height='16' rx='6'/%3E%3Crect x='28' y='46' width='9' height='10' rx='3'/%3E%3C/g%3E%3Crect x='74' y='78' width='6' height='16' rx='2' fill='%2323c483'/%3E%3Crect x='83' y='68' width='6' height='26' rx='2' fill='%2323c483'/%3E%3Crect x='92' y='56' width='6' height='38' rx='2' fill='%2323c483'/%3E%3Crect x='101' y='42' width='6' height='52' rx='2' fill='%2334e89e'/%3E%3Cpolygon points='104,24 106.5,31 114,31 108,35.5 110,42.5 104,38 98,42.5 100,35.5 94,31 101.5,31' fill='%2334e89e'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b131e;
+      --card: #131f2e;
+      --card-2: #19283b;
+      --border: #22354d;
+      --accent: #23c483;
+      --accent-bright: #34e89e;
+      --text: #f0f5fa;
+      --muted: #8ea3ba;
+      --danger: #ef5350;
+      --gold: #f5b942;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 19, 30, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+    .status-pill {
+      font-size: 11px;
+      color: var(--accent-bright);
+      background: rgba(35, 196, 131, 0.14);
+      border: 1px solid rgba(35, 196, 131, 0.35);
+      padding: 4px 9px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-bright); }
+    main { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .view { display: none; }
+    .view.active { display: block; }
 
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 16px;
+      outline: none;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: #062115;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-spotify {
+      background: #1db954;
+      color: #06180c;
+    }
+    .btn-danger {
+      background: rgba(239, 83, 80, 0.15);
+      color: #ff8a80;
+      border: 1px solid rgba(239, 83, 80, 0.35);
+    }
+    .btn-sm { padding: 8px 11px; font-size: 13px; border-radius: 9px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .album-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .cover {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--card-2);
+      flex-shrink: 0;
+    }
+    .info { flex: 1; min-width: 0; }
+    .title {
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .artist {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(35, 196, 131, 0.18);
+      color: var(--accent-bright);
+      border: 1px solid rgba(35, 196, 131, 0.4);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+    .review-note {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: #d6e2ee;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-num { font-size: 20px; font-weight: 800; color: var(--accent-bright); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 32px 16px;
+      font-size: 14px;
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(11, 19, 30, 0.97);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 10px;
+      flex: 1;
+    }
+    .nav-btn.active { color: var(--accent-bright); background: rgba(35, 196, 131, 0.12); }
+    .nav-icon { font-size: 18px; line-height: 1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 600px;
+      padding: 18px 16px 28px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .score-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      margin: 10px 0;
+    }
+    .score-display {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--accent-bright);
+      text-align: center;
+    }
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #052014;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      z-index: 60;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="120" height="120" rx="26" fill="#132234" stroke="#23c483" stroke-width="3"/>
+      <circle cx="54" cy="58" r="35" fill="#0d1724" stroke="#23c483" stroke-width="2.5"/>
+      <circle cx="54" cy="58" r="26" fill="none" stroke="#23c483" stroke-opacity="0.4" stroke-width="1.5"/>
+      <circle cx="54" cy="58" r="18" fill="none" stroke="#23c483" stroke-opacity="0.4" stroke-width="1.5"/>
+      <circle cx="54" cy="58" r="10" fill="#23c483"/>
+      <circle cx="54" cy="58" r="3" fill="#0d1724"/>
+      <!-- Heavy metal -käsi vasemmalla -->
+      <g fill="#34e89e" stroke="#0d1724" stroke-width="2">
+        <rect x="21" y="32" width="6" height="24" rx="3"/>
+        <rect x="37" y="34" width="6" height="22" rx="3"/>
+        <rect x="20" y="50" width="24" height="18" rx="7"/>
+        <rect x="27" y="45" width="10" height="11" rx="3"/>
+      </g>
+      <!-- Raatipalkit ja tähti -->
+      <rect x="74" y="78" width="6" height="16" rx="2" fill="#23c483"/>
+      <rect x="83" y="68" width="6" height="26" rx="2" fill="#23c483"/>
+      <rect x="92" y="56" width="6" height="38" rx="2" fill="#23c483"/>
+      <rect x="101" y="42" width="6" height="52" rx="2" fill="#34e89e"/>
+      <polygon points="104,23 106.5,30 114,30 108,34.5 110,41.5 104,37 98,41.5 100,34.5 94,30 101.5,30" fill="#34e89e"/>
+    </svg>
+    <h1>Levyloki</h1>
+  </div>
+  <div class="status-pill"><span class="dot"></span>Valmiina</div>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<main>
+  <!-- HAKU -->
+  <section id="view-search" class="view active">
+    <form class="search-box" onsubmit="searchAlbums(event)">
+      <input type="text" id="searchInput" placeholder="Hae artistia tai albumia..." />
+      <button type="submit">Hae</button>
+    </form>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:12px; color:var(--muted);">Hae albumi tai lisää käsin</span>
+      <button type="button" class="btn-secondary btn-sm" onclick="openManualModal()">+ Lisää käsin</button>
+    </div>
+    <div id="searchResults">
+      <div class="empty">Kirjoita hakukenttään bändin tai levyn nimi (esim. <em>Metallica</em> tai <em>Amorphis</em>) ja paina <strong>Hae</strong>.</div>
+    </div>
+  </section>
+
+  <!-- ARVOSTELUT -->
+  <section id="view-reviews" class="view">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="search-box">
+      <input type="text" id="filterReviews" placeholder="Suodata arvioituja levyjä..." oninput="renderReviews()" />
+      <select id="sortReviews" style="width:auto;" onchange="renderReviews()">
+        <option value="newest">Uusin</option>
+        <option value="highest">Parhaat</option>
+        <option value="lowest">Heikoimmat</option>
+      </select>
+    </div>
+    <div id="reviewsList"></div>
+  </section>
+
+  <!-- KUUNTELUJONO -->
+  <section id="view-queue" class="view">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="margin:0; font-size:17px;">Kuuntelujono</h2>
+      <button type="button" class="btn-secondary btn-sm" onclick="openManualModal()">+ Lisää levy</button>
+    </div>
+    <div id="queueList"></div>
+  </section>
+
+  <!-- VARMUUSKOPIO -->
+  <section id="view-backup" class="view">
+    <div class="card">
+      <h3 style="margin-top:0;">Varmuuskopiointi</h3>
+      <p style="font-size:13px; color:var(--muted); line-height:1.5;">
+        Kaikki arvostelusi ja kuuntelujonosi tallentuvat automaattisesti tämän puhelimen muistiin. Voit ottaa varmuuskopion tiedostoksi tai palauttaa sen täältä.
+      </p>
+      <div class="actions">
+        <button type="button" onclick="exportData()">Lataa varmuuskopio (.json)</button>
+        <label class="btn-secondary" style="padding:12px 16px; border-radius:12px; font-weight:700; font-size:15px; cursor:pointer;">
+          Palauta tiedostosta
+          <input type="file" accept=".json" style="display:none;" onchange="importData(event)" />
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ARVIOINTI-MODAALI -->
+<div id="reviewModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('reviewModal')">
+  <div class="modal">
+    <div class="album-row" style="margin-bottom:14px;">
+      <img id="modalCover" class="cover" src="" alt="" />
+      <div class="info">
+        <div id="modalTitle" class="title"></div>
+        <div id="modalArtist" class="artist"></div>
+        <div id="modalYear" class="meta"></div>
+      </div>
+    </div>
+    <label style="font-size:13px; color:var(--muted);">Arvosana (1.0 – 10.0)</label>
+    <div class="score-display" id="scoreVal">8.0</div>
+    <input type="range" id="scoreSlider" class="score-slider" min="1" max="10" step="0.5" value="8" oninput="document.getElementById('scoreVal').textContent=parseFloat(this.value).toFixed(1)" />
+    <label style="font-size:13px; color:var(--muted); display:block; margin-top:8px;">Raadin kommentit & parhaat biisit</label>
+    <textarea id="reviewNotes" rows="4" placeholder="Miltä levy kuulosti? Parhaat raidat..."></textarea>
+    <div class="actions" style="margin-top:14px;">
+      <button type="button" style="flex:1;" onclick="saveReview()">Tallenna arvio</button>
+      <button type="button" class="btn-secondary" onclick="closeModal('reviewModal')">Peruuta</button>
+    </div>
+  </div>
+</div>
+
+<!-- LISÄÄ KÄSIN -MODAALI -->
+<div id="manualModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('manualModal')">
+  <div class="modal">
+    <h3 style="margin-top:0;">Lisää albumi käsin</h3>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input type="text" id="manArtist" placeholder="Artisti / Bändi" />
+      <input type="text" id="manTitle" placeholder="Albumin nimi" />
+      <input type="text" id="manYear" placeholder="Julkaisuvuosi (valinnainen)" />
+    </div>
+    <div class="actions" style="margin-top:14px;">
+      <button type="button" onclick="addManualToQueue()">Lisää jonoon</button>
+      <button type="button" class="btn-secondary" onclick="addManualToReview()">Arvioi heti</button>
+      <button type="button" class="btn-secondary" onclick="closeModal('manualModal')">Sulje</button>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-view="search" onclick="switchView('search', this)">
+    <span class="nav-icon">🔍</span><span>Haku</span>
+  </button>
+  <button class="nav-btn" data-view="reviews" onclick="switchView('reviews', this)">
+    <span class="nav-icon">⭐</span><span>Arviot (<span id="revCount">0</span>)</span>
+  </button>
+  <button class="nav-btn" data-view="queue" onclick="switchView('queue', this)">
+    <span class="nav-icon">🎧</span><span>Jono (<span id="queCount">0</span>)</span>
+  </button>
+  <button class="nav-btn" data-view="backup" onclick="switchView('backup', this)">
+    <span class="nav-icon">💾</span><span>Tiedot</span>
+  </button>
+</nav>
+
+<script>
+  const STORAGE_REVIEWS = 'levyloki_reviews_v1';
+  const STORAGE_QUEUE = 'levyloki_queue_v1';
+
+  let reviews = JSON.parse(localStorage.getItem(STORAGE_REVIEWS) || '[]');
+  let queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]');
+  let activeAlbum = null;
+
+  function persist() {
+    localStorage.setItem(STORAGE_REVIEWS, JSON.stringify(reviews));
+    localStorage.setItem(STORAGE_QUEUE, JSON.stringify(queue));
+    document.getElementById('revCount').textContent = reviews.length;
+    document.getElementById('queCount').textContent = queue.length;
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2400);
+  }
+
+  function switchView(name, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    if (name === 'reviews') renderReviews();
+    if (name === 'queue') renderQueue();
+  }
+
+  function spotifyUrl(artist, title) {
+    const q = encodeURIComponent(`${artist} ${title}`);
+    return `https://open.spotify.com/search/${q}`;
+  }
+
+  function placeholderCover() {
+    return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='120' height='120' fill='%2319283b'/%3E%3Ccircle cx='60' cy='60' r='36' fill='%230d1724' stroke='%2323c483' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='10' fill='%2323c483'/%3E%3C/svg%3E";
+  }
+
+  async function searchAlbums(e) {
+    e.preventDefault();
+    const term = document.getElementById('searchInput').value.trim();
+    if (!term) return;
+    const box = document.getElementById('searchResults');
+    box.innerHTML = '<div class="empty">Haetaan albumeita...</div>';
+
+    try {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=20`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.results || data.results.length === 0) {
+        box.innerHTML = '<div class="empty">Ei tuloksia. Kokeile toista hakusanaa tai lisää levy käsin.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      data.results.forEach(item => {
+        const album = {
+          id: String(item.collectionId),
+          artist: item.artistName || 'Tuntematon artisti',
+          title: item.collectionName || 'Nimetön albumi',
+          year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
+          cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '300x300') : placeholderCover()
+        };
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="album-row">
+            <img class="cover" src="${album.cover}" alt="" />
+            <div class="info">
+              <div class="title">${escapeHtml(album.title)}</div>
+              <div class="artist">${escapeHtml(album.artist)}</div>
+              <div class="meta">${album.year}</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-sm" onclick='openReviewModal(${JSON.stringify(album).replace(/'/g, "&#39;")})'>⭐ Arvioi</button>
+            <button type="button" class="btn-secondary btn-sm" onclick='addToQueue(${JSON.stringify(album).replace(/'/g, "&#39;")})'>+ Jonoon</button>
+            <a href="${spotifyUrl(album.artist, album.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
+              <button type="button" class="btn-spotify btn-sm">Spotify</button>
+            </a>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    } catch (err) {
+      box.innerHTML = '<div class="empty">Haku epäonnistui. Tarkista verkkoyhteys tai lisää albumi käsin.</div>';
+    }
+  }
+
+  function addToQueue(album) {
+    if (queue.some(q => q.id === album.id)) {
+      showToast('Levy on jo kuuntelujonossa');
+      return;
+    }
+    queue.unshift({ ...album, addedAt: Date.now() });
+    persist();
+    showToast('Lisätty kuuntelujonoon');
+  }
+
+  function removeFromQueue(id) {
+    queue = queue.filter(q => q.id !== id);
+    persist();
+    renderQueue();
+  }
+
+  function openReviewModal(album) {
+    activeAlbum = album;
+    const existing = reviews.find(r => r.id === album.id);
+    document.getElementById('modalCover').src = album.cover || placeholderCover();
+    document.getElementById('modalTitle').textContent = album.title;
+    document.getElementById('modalArtist').textContent = album.artist;
+    document.getElementById('modalYear').textContent = album.year || '';
+    const score = existing ? existing.score : 8.0;
+    document.getElementById('scoreSlider').value = score;
+    document.getElementById('scoreVal').textContent = parseFloat(score).toFixed(1);
+    document.getElementById('reviewNotes').value = existing ? (existing.notes || '') : '';
+    document.getElementById('reviewModal').classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function saveReview() {
+    if (!activeAlbum) return;
+    const score = parseFloat(document.getElementById('scoreSlider').value);
+    const notes = document.getElementById('reviewNotes').value.trim();
+    reviews = reviews.filter(r => r.id !== activeAlbum.id);
+    reviews.unshift({
+      ...activeAlbum,
+      score,
+      notes,
+      reviewedAt: Date.now()
+    });
+    queue = queue.filter(q => q.id !== activeAlbum.id);
+    persist();
+    closeModal('reviewModal');
+    renderReviews();
+    renderQueue();
+    showToast('Arvio tallennettu!');
+  }
+
+  function deleteReview(id) {
+    if (!confirm('Poistetaanko tämä arvostelu?')) return;
+    reviews = reviews.filter(r => r.id !== id);
+    persist();
+    renderReviews();
+  }
+
+  function renderReviews() {
+    const stats = document.getElementById('statsGrid');
+    const avg = reviews.length
+      ? (reviews.reduce((s, r) => s + r.score, 0) / reviews.length).toFixed(1)
+      : '–';
+    const best = reviews.length
+      ? Math.max(...reviews.map(r => r.score)).toFixed(1)
+      : '–';
+    stats.innerHTML = `
+      <div class="stat-box"><div class="stat-num">${reviews.length}</div><div class="stat-lbl">Arvioitua</div></div>
+      <div class="stat-box"><div class="stat-num">${avg}</div><div class="stat-lbl">Keskiarvo</div></div>
+      <div class="stat-box"><div class="stat-num">${best}</div><div class="stat-lbl">Korkein</div></div>
+    `;
+
+    const q = (document.getElementById('filterReviews').value || '').toLowerCase();
+    const sort = document.getElementById('sortReviews').value;
+    let list = reviews.filter(r =>
+      r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)
+    );
+    if (sort === 'highest') list.sort((a, b) => b.score - a.score);
+    if (sort === 'lowest') list.sort((a, b) => a.score - b.score);
+
+    const container = document.getElementById('reviewsList');
+    if (list.length === 0) {
+      container.innerHTML = '<div class="empty">Ei vielä arvioituja levyjä. Hae albumi ja anna sille pisteet!</div>';
+      return;
+    }
+    container.innerHTML = '';
+    list.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="album-row">
+          <img class="cover" src="${r.cover || placeholderCover()}" alt="" />
+          <div class="info">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div class="title">${escapeHtml(r.title)}</div>
+              <span class="badge">${r.score.toFixed(1)} / 10</span>
+            </div>
+            <div class="artist">${escapeHtml(r.artist)}</div>
+            <div class="meta">${r.year || ''}</div>
+          </div>
+        </div>
+        ${r.notes ? `<div class="review-note">${escapeHtml(r.notes)}</div>` : ''}
+        <div class="actions">
+          <button type="button" class="btn-secondary btn-sm" onclick='openReviewModal(${JSON.stringify(r).replace(/'/g, "&#39;")})'>Muokkaa</button>
+          <a href="${spotifyUrl(r.artist, r.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" class="btn-spotify btn-sm">Spotify</button>
+          </a>
+          <button type="button" class="btn-danger btn-sm" onclick="deleteReview('${r.id}')">Poista</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function renderQueue() {
+    const container = document.getElementById('queueList');
+    if (queue.length === 0) {
+      container.innerHTML = '<div class="empty">Kuuntelujono on tyhjä. Lisää levyjä hausta talteen myöhempää kuuntelua varten!</div>';
+      return;
+    }
+    container.innerHTML = '';
+    queue.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="album-row">
+          <img class="cover" src="${item.cover || placeholderCover()}" alt="" />
+          <div class="info">
+            <div class="title">${escapeHtml(item.title)}</div>
+            <div class="artist">${escapeHtml(item.artist)}</div>
+            <div class="meta">${item.year || ''}</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-sm" onclick='openReviewModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>⭐ Arvioi nyt</button>
+          <a href="${spotifyUrl(item.artist, item.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" class="btn-spotify btn-sm">Spotify</button>
+          </a>
+          <button type="button" class="btn-danger btn-sm" onclick="removeFromQueue('${item.id}')">Poista</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function openManualModal() {
+    document.getElementById('manArtist').value = '';
+    document.getElementById('manTitle').value = '';
+    document.getElementById('manYear').value = '';
+    document.getElementById('manualModal').classList.add('open');
+  }
+
+  function buildManualAlbum() {
+    const artist = document.getElementById('manArtist').value.trim();
+    const title = document.getElementById('manTitle').value.trim();
+    const year = document.getElementById('manYear').value.trim();
+    if (!artist || !title) {
+      alert('Kirjoita vähintään artisti ja albumin nimi.');
+      return null;
+    }
+    return {
+      id: 'man_' + Date.now(),
+      artist,
+      title,
+      year,
+      cover: placeholderCover()
+    };
+  }
+
+  function addManualToQueue() {
+    const album = buildManualAlbum();
+    if (!album) return;
+    addToQueue(album);
+    closeModal('manualModal');
+    renderQueue();
+  }
+
+  function addManualToReview() {
+    const album = buildManualAlbum();
+    if (!album) return;
+    closeModal('manualModal');
+    openReviewModal(album);
+  }
+
+  function exportData() {
+    const payload = JSON.stringify({ reviews, queue }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `levyloki-varmuuskopio-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (Array.isArray(parsed.reviews)) reviews = parsed.reviews;
+        if (Array.isArray(parsed.queue)) queue = parsed.queue;
+        persist();
+        renderReviews();
+        renderQueue();
+        showToast('Varmuuskopio palautettu!');
+      } catch {
+        alert('Tiedoston lukeminen epäonnistui.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  persist();
+</script>
+</body>
+</html>
