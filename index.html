@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b131e" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Levyloki</title>
@@ -213,7 +214,6 @@
       white-space: pre-wrap;
     }
 
-    /* Biisilista & kappalepisteytys */
     .tracks-section {
       margin-top: 14px;
       padding-top: 12px;
@@ -355,7 +355,6 @@
     .nav-btn.active { color: var(--accent-bright); background: rgba(35, 196, 131, 0.12); }
     .nav-icon { font-size: 18px; line-height: 1; }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -414,19 +413,17 @@
       <circle cx="54" cy="58" r="18" fill="none" stroke="#23c483" stroke-opacity="0.4" stroke-width="1.5"/>
       <circle cx="54" cy="58" r="10" fill="#23c483"/>
       <circle cx="54" cy="58" r="3" fill="#0d1724"/>
-      <!-- Heavy metal -käsi vasemmalla -->
       <g fill="#34e89e" stroke="#0d1724" stroke-width="2">
         <rect x="21" y="32" width="6" height="24" rx="3"/>
         <rect x="37" y="34" width="6" height="22" rx="3"/>
         <rect x="20" y="50" width="24" height="18" rx="7"/>
         <rect x="27" y="45" width="10" height="11" rx="3"/>
       </g>
-      <!-- Raatipalkit ja tähti -->
       <rect x="74" y="78" width="6" height="16" rx="2" fill="#23c483"/>
       <rect x="83" y="68" width="6" height="26" rx="2" fill="#23c483"/>
       <rect x="92" y="56" width="6" height="38" rx="2" fill="#23c483"/>
       <rect x="101" y="42" width="6" height="52" rx="2" fill="#34e89e"/>
-      <polygon points="104,23 106.5,30 114,30 108,34.5 110,41.5 104,37 98,41.5 100,34.5 94,30 101.5,30" fill="#34e89e"/>
+      <polygon points="104,23 106.5,30 114,30 108,34.5 110,41.5 104,37 98,41.5 100,35.5 94,31 101.5,31" fill="#34e89e"/>
     </svg>
     <h1>Levyloki</h1>
   </div>
@@ -436,9 +433,8 @@
 <div id="toast" class="toast"></div>
 
 <main>
-  <!-- HAKU -->
   <section id="view-search" class="view active">
-    <form class="search-box" onsubmit="searchAlbums(event)">
+    <form class="search-box" id="searchForm">
       <input type="text" id="searchInput" placeholder="Hae artistia tai albumia..." />
       <button type="submit">Hae</button>
     </form>
@@ -451,7 +447,6 @@
     </div>
   </section>
 
-  <!-- ARVOSTELUT -->
   <section id="view-reviews" class="view">
     <div class="stats-grid" id="statsGrid"></div>
     <div class="search-box">
@@ -465,7 +460,6 @@
     <div id="reviewsList"></div>
   </section>
 
-  <!-- KUUNTELUJONO -->
   <section id="view-queue" class="view">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <h2 style="margin:0; font-size:17px;">Kuuntelujono</h2>
@@ -474,7 +468,6 @@
     <div id="queueList"></div>
   </section>
 
-  <!-- VARMUUSKOPIO -->
   <section id="view-backup" class="view">
     <div class="card">
       <h3 style="margin-top:0;">Varmuuskopiointi</h3>
@@ -492,7 +485,6 @@
   </section>
 </main>
 
-<!-- ARVIOINTI-MODAALI -->
 <div id="reviewModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('reviewModal')">
   <div class="modal">
     <div class="album-row" style="margin-bottom:14px;">
@@ -515,7 +507,6 @@
     <label style="font-size:13px; color:var(--muted); display:block; margin-top:8px;">Raadin kommentit & parhaat biisit</label>
     <textarea id="reviewNotes" rows="3" placeholder="Miltä levy kuulosti? Parhaat raidat..."></textarea>
 
-    <!-- BIISIKOHTAINEN PISTEYTYS JA INTRO / VÄLISOITTO -OHITUS -->
     <div class="tracks-section">
       <div class="tracks-header">
         <div>
@@ -543,7 +534,6 @@
   </div>
 </div>
 
-<!-- LISÄÄ KÄSIN -MODAALI -->
 <div id="manualModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('manualModal')">
   <div class="modal">
     <h3 style="margin-top:0;">Lisää albumi käsin</h3>
@@ -583,6 +573,39 @@
   let queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]');
   let activeAlbum = null;
   let draftTracks = [];
+  const albumRegistry = {};
+
+  function registerAlbum(album) {
+    albumRegistry[album.id] = album;
+    return album.id;
+  }
+
+  function encodePayload(obj) {
+    return encodeURIComponent(JSON.stringify(obj));
+  }
+
+  function decodePayload(str) {
+    try {
+      return JSON.parse(decodeURIComponent(str));
+    } catch {
+      return null;
+    }
+  }
+
+  function openReviewById(id) {
+    const album = albumRegistry[id] || reviews.find(r => r.id === id) || queue.find(q => q.id === id);
+    if (album) openReviewModal(album);
+  }
+
+  function openReviewByEncoded(encoded) {
+    const album = decodePayload(encoded);
+    if (album) openReviewModal(album);
+  }
+
+  function addToQueueById(id) {
+    const album = albumRegistry[id];
+    if (album) addToQueue(album);
+  }
 
   function normalizeScore(val) {
     const num = Math.min(5, Math.max(0.5, parseFloat(val) || 4));
@@ -766,41 +789,44 @@
       let tracks = [];
       if (activeAlbum.id && !String(activeAlbum.id).startsWith('man_')) {
         const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(activeAlbum.id)}&entity=song`);
-        const data = await res.json();
-        tracks = (data.results || [])
-          .filter(item => item.wrapperType === 'track' && item.trackName)
-          .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0))
-          .map((item, i) => {
-            const prev = existingByName.get(item.trackName.toLowerCase());
-            const autoSkip = looksLikeInterlude(item.trackName);
-            return {
-              number: item.trackNumber || (i + 1),
-              title: item.trackName,
-              score: prev ? normalizeOptionalTrackScore(prev.score) : null,
-              skipped: prev ? Boolean(prev.skipped) : autoSkip
-            };
-          });
+        if (res.ok) {
+          const data = await res.json();
+          tracks = (data.results || [])
+            .filter(item => item.wrapperType === 'track' && item.trackName)
+            .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0))
+            .map((item, i) => {
+              const prev = existingByName.get(item.trackName.toLowerCase());
+              return {
+                number: item.trackNumber || (i + 1),
+                title: item.trackName,
+                score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+                skipped: prev ? Boolean(prev.skipped) : looksLikeInterlude(item.trackName)
+              };
+            });
+        }
       }
 
       if (!tracks.length) {
         const q = encodeURIComponent(`${activeAlbum.artist} ${activeAlbum.title}`);
         const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=40`);
-        const data = await res.json();
-        const albumLower = String(activeAlbum.title || '').toLowerCase();
-        const filtered = (data.results || []).filter(item =>
-          item.trackName && (!item.collectionName || item.collectionName.toLowerCase().includes(albumLower) || albumLower.includes(item.collectionName.toLowerCase()))
-        );
-        const sourceList = filtered.length ? filtered : (data.results || []);
-        sourceList.sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0));
-        tracks = sourceList.map((item, i) => {
-          const prev = existingByName.get(item.trackName.toLowerCase());
-          return {
-            number: item.trackNumber || (i + 1),
-            title: item.trackName,
-            score: prev ? normalizeOptionalTrackScore(prev.score) : null,
-            skipped: prev ? Boolean(prev.skipped) : looksLikeInterlude(item.trackName)
-          };
-        });
+        if (res.ok) {
+          const data = await res.json();
+          const albumLower = String(activeAlbum.title || '').toLowerCase();
+          const filtered = (data.results || []).filter(item =>
+            item.trackName && (!item.collectionName || item.collectionName.toLowerCase().includes(albumLower) || albumLower.includes(item.collectionName.toLowerCase()))
+          );
+          const sourceList = filtered.length ? filtered : (data.results || []);
+          sourceList.sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0));
+          tracks = sourceList.map((item, i) => {
+            const prev = existingByName.get(item.trackName.toLowerCase());
+            return {
+              number: item.trackNumber || (i + 1),
+              title: item.trackName,
+              score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+              skipped: prev ? Boolean(prev.skipped) : looksLikeInterlude(item.trackName)
+            };
+          });
+        }
       }
 
       if (tracks.length) {
@@ -849,21 +875,339 @@
     return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='120' height='120' fill='%2319283b'/%3E%3Ccircle cx='60' cy='60' r='36' fill='%230d1724' stroke='%2323c483' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='10' fill='%2323c483'/%3E%3C/svg%3E";
   }
 
-  async function searchAlbums(e) {
+  document.getElementById('searchForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const term = document.getElementById('searchInput').value.trim();
-    if (!term) return;
     const box = document.getElementById('searchResults');
+    if (!term) return;
     box.innerHTML = '<div class="empty">Haetaan albumeita...</div>';
 
     try {
       const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=20`;
       const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!data.results || data.results.length === 0) {
         box.innerHTML = '<div class="empty">Ei tuloksia. Kokeile toista hakusanaa tai lisää levy käsin.</div>';
         return;
       }
       box.innerHTML = '';
-      data.results.forEach(item => {
-        const
+      data.results.forEach((item, idx) => {
+        const album = {
+          id: String(item.collectionId || (term + '_' + idx)),
+          artist: item.artistName || 'Tuntematon artisti',
+          title: item.collectionName || 'Nimetön albumi',
+          year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
+          cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '300x300') : placeholderCover()
+        };
+        registerAlbum(album);
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="album-row">
+            <img class="cover" src="${escapeHtml(album.cover)}" alt="" />
+            <div class="info">
+              <div class="title">${escapeHtml(album.title)}</div>
+              <div class="artist">${escapeHtml(album.artist)}</div>
+              <div class="meta">${escapeHtml(album.year)}</div>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn-sm" data-action="review" data-id="${escapeHtml(album.id)}">⭐ Arvioi</button>
+            <button type="button" class="btn-secondary btn-sm" data-action="queue" data-id="${escapeHtml(album.id)}">+ Jonoon</button>
+            <a href="${spotifyUrl(album.artist, album.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
+              <button type="button" class="btn-spotify btn-sm">Spotify</button>
+            </a>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    } catch (err) {
+      console.error('Haku epäonnistui:', err);
+      box.innerHTML = `<div class="empty">Haku epäonnistui (${escapeHtml(err.message || 'verkkovirhe')}). Voit lisätä levyn käsin <strong>+ Lisää käsin</strong> -napista.</div>`;
+    }
+  });
+
+  document.getElementById('searchResults').addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-action][data-id]');
+    if (!btn) return;
+    const action = btn.getAttribute('data-action');
+    const id = btn.getAttribute('data-id');
+    if (action === 'review') openReviewById(id);
+    if (action === 'queue') addToQueueById(id);
+  });
+
+  function addToQueue(album) {
+    if (queue.some(q => q.id === album.id)) {
+      showToast('Levy on jo kuuntelujonossa');
+      return;
+    }
+    queue.unshift({ ...album, addedAt: Date.now() });
+    persist();
+    showToast('Lisätty kuuntelujonoon');
+  }
+
+  function removeFromQueue(id) {
+    queue = queue.filter(q => q.id !== id);
+    persist();
+    renderQueue();
+  }
+
+  function openReviewModal(album) {
+    activeAlbum = album;
+    const existing = reviews.find(r => r.id === album.id);
+    document.getElementById('modalCover').src = album.cover || placeholderCover();
+    document.getElementById('modalTitle').textContent = album.title;
+    document.getElementById('modalArtist').textContent = album.artist;
+    document.getElementById('modalYear').textContent = album.year || '';
+    const score = existing ? normalizeScore(existing.score) : 4.0;
+    setScore(score);
+    document.getElementById('reviewNotes').value = existing ? (existing.notes || '') : '';
+    document.getElementById('addTrackBox').style.display = 'none';
+    document.getElementById('newTrackName').value = '';
+
+    draftTracks = existing && Array.isArray(existing.tracks)
+      ? existing.tracks.map(t => ({
+          number: t.number,
+          title: t.title,
+          score: normalizeOptionalTrackScore(t.score),
+          skipped: Boolean(t.skipped)
+        }))
+      : [];
+
+    renderDraftTracks();
+    document.getElementById('reviewModal').classList.add('open');
+
+    if (!draftTracks.length && !String(album.id || '').startsWith('man_')) {
+      fetchTracksForActiveAlbum(false);
+    }
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function saveReview() {
+    if (!activeAlbum) return;
+    const score = normalizeScore(document.getElementById('scoreSlider').value);
+    const notes = document.getElementById('reviewNotes').value.trim();
+    const cleanedTracks = draftTracks.map((t, idx) => ({
+      number: t.number || (idx + 1),
+      title: t.title,
+      score: t.skipped ? null : normalizeOptionalTrackScore(t.score),
+      skipped: Boolean(t.skipped)
+    }));
+
+    reviews = reviews.filter(r => r.id !== activeAlbum.id);
+    reviews.unshift({
+      ...activeAlbum,
+      score,
+      notes,
+      tracks: cleanedTracks,
+      reviewedAt: Date.now()
+    });
+    queue = queue.filter(q => q.id !== activeAlbum.id);
+    persist();
+    closeModal('reviewModal');
+    renderReviews();
+    renderQueue();
+    showToast('Arvio tallennettu!');
+  }
+
+  function deleteReview(id) {
+    if (!confirm('Poistetaanko tämä arvostelu?')) return;
+    reviews = reviews.filter(r => r.id !== id);
+    persist();
+    renderReviews();
+  }
+
+  function renderReviews() {
+    const normalizedScores = reviews.map(r => normalizeScore(r.score));
+    const stats = document.getElementById('statsGrid');
+    const avg = normalizedScores.length
+      ? (normalizedScores.reduce((s, n) => s + n, 0) / normalizedScores.length).toFixed(1)
+      : '–';
+    const best = normalizedScores.length
+      ? Math.max(...normalizedScores).toFixed(1)
+      : '–';
+    stats.innerHTML = `
+      <div class="stat-box"><div class="stat-num">${reviews.length}</div><div class="stat-lbl">Arvioitua</div></div>
+      <div class="stat-box"><div class="stat-num">${avg}</div><div class="stat-lbl">Keskiarvo / 5</div></div>
+      <div class="stat-box"><div class="stat-num">${best}</div><div class="stat-lbl">Korkein / 5</div></div>
+    `;
+
+    const q = (document.getElementById('filterReviews').value || '').toLowerCase();
+    const sort = document.getElementById('sortReviews').value;
+    let list = reviews.filter(r =>
+      r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)
+    );
+    if (sort === 'highest') list.sort((a, b) => normalizeScore(b.score) - normalizeScore(a.score));
+    if (sort === 'lowest') list.sort((a, b) => normalizeScore(a.score) - normalizeScore(b.score));
+
+    const container = document.getElementById('reviewsList');
+    if (list.length === 0) {
+      container.innerHTML = '<div class="empty">Ei vielä arvioituja levyjä. Hae albumi ja anna sille tähtiä!</div>';
+      return;
+    }
+    container.innerHTML = '';
+    list.forEach(r => {
+      const s = normalizeScore(r.score);
+      const encoded = encodePayload({ ...r, score: s });
+      const tracks = Array.isArray(r.tracks) ? r.tracks : [];
+      const ratedOrSkipped = tracks.filter(t => t.skipped || normalizeOptionalTrackScore(t.score) !== null);
+      const skippedNames = tracks.filter(t => t.skipped).map(t => t.title);
+
+      let tracksSummaryHtml = '';
+      if (ratedOrSkipped.length) {
+        const rowsHtml = ratedOrSkipped.map(t => {
+          const ts = normalizeOptionalTrackScore(t.score);
+          const rightLabel = t.skipped
+            ? `<span style="color:var(--gold);">Ohitettu (intro/välisoitto)</span>`
+            : `<span style="color:var(--gold); font-weight:700;">${ts !== null ? ts.toFixed(1) + ' ★' : '–'}</span>`;
+          return `<div class="track-summary-row"><span>${t.number ? t.number + '. ' : ''}${escapeHtml(t.title)}</span>${rightLabel}</div>`;
+        }).join('');
+        tracksSummaryHtml = `<div class="track-summary-list">${rowsHtml}</div>`;
+      } else if (skippedNames.length) {
+        tracksSummaryHtml = `<div class="track-summary-list">Ohitetut kappaleet: ${escapeHtml(skippedNames.join(', '))}</div>`;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="album-row">
+          <img class="cover" src="${escapeHtml(r.cover || placeholderCover())}" alt="" />
+          <div class="info">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div class="title">${escapeHtml(r.title)}</div>
+              <span class="badge">${s.toFixed(1)} ★</span>
+            </div>
+            <div style="margin-top:3px;">${renderStarsHtml(s)}</div>
+            <div class="artist">${escapeHtml(r.artist)}</div>
+            <div class="meta">${escapeHtml(r.year || '')}</div>
+          </div>
+        </div>
+        ${r.notes ? `<div class="review-note">${escapeHtml(r.notes)}</div>` : ''}
+        ${tracksSummaryHtml}
+        <div class="actions">
+          <button type="button" class="btn-secondary btn-sm" onclick="openReviewByEncoded('${encoded}')">Muokkaa</button>
+          <a href="${spotifyUrl(r.artist, r.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" class="btn-spotify btn-sm">Spotify</button>
+          </a>
+          <button type="button" class="btn-danger btn-sm" onclick="deleteReview('${escapeHtml(r.id)}')">Poista</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function renderQueue() {
+    const container = document.getElementById('queueList');
+    if (queue.length === 0) {
+      container.innerHTML = '<div class="empty">Kuuntelujono on tyhjä. Lisää levyjä hausta talteen myöhempää kuuntelua varten!</div>';
+      return;
+    }
+    container.innerHTML = '';
+    queue.forEach(item => {
+      const encoded = encodePayload(item);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="album-row">
+          <img class="cover" src="${escapeHtml(item.cover || placeholderCover())}" alt="" />
+          <div class="info">
+            <div class="title">${escapeHtml(item.title)}</div>
+            <div class="artist">${escapeHtml(item.artist)}</div>
+            <div class="meta">${escapeHtml(item.year || '')}</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-sm" onclick="openReviewByEncoded('${encoded}')">⭐ Arvioi nyt</button>
+          <a href="${spotifyUrl(item.artist, item.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" class="btn-spotify btn-sm">Spotify</button>
+          </a>
+          <button type="button" class="btn-danger btn-sm" onclick="removeFromQueue('${escapeHtml(item.id)}')">Poista</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function openManualModal() {
+    document.getElementById('manArtist').value = '';
+    document.getElementById('manTitle').value = '';
+    document.getElementById('manYear').value = '';
+    document.getElementById('manualModal').classList.add('open');
+  }
+
+  function buildManualAlbum() {
+    const artist = document.getElementById('manArtist').value.trim();
+    const title = document.getElementById('manTitle').value.trim();
+    const year = document.getElementById('manYear').value.trim();
+    if (!artist || !title) {
+      alert('Kirjoita vähintään artisti ja albumin nimi.');
+      return null;
+    }
+    return {
+      id: 'man_' + Date.now(),
+      artist,
+      title,
+      year,
+      cover: placeholderCover()
+    };
+  }
+
+  function addManualToQueue() {
+    const album = buildManualAlbum();
+    if (!album) return;
+    addToQueue(album);
+    closeModal('manualModal');
+    renderQueue();
+  }
+
+  function addManualToReview() {
+    const album = buildManualAlbum();
+    if (!album) return;
+    closeModal('manualModal');
+    openReviewModal(album);
+  }
+
+  function exportData() {
+    const payload = JSON.stringify({ reviews, queue }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `levyloki-varmuuskopio-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (Array.isArray(parsed.reviews)) reviews = parsed.reviews;
+        if (Array.isArray(parsed.queue)) queue = parsed.queue;
+        persist();
+        renderReviews();
+        renderQueue();
+        showToast('Varmuuskopio palautettu!');
+      } catch {
+        alert('Tiedoston lukeminen epäonnistui.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  persist();
+</script>
+</body>
+</html>
