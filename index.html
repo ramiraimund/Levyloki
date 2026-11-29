@@ -146,14 +146,62 @@
       margin-top: 10px;
     }
     .badge {
-      display: inline-block;
-      background: rgba(35, 196, 131, 0.18);
-      color: var(--accent-bright);
-      border: 1px solid rgba(35, 196, 131, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(245, 185, 66, 0.15);
+      color: var(--gold);
+      border: 1px solid rgba(245, 185, 66, 0.4);
       font-weight: 800;
       font-size: 13px;
       padding: 3px 8px;
       border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .stars-display {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      color: var(--gold);
+      font-size: 16px;
+      letter-spacing: 1px;
+    }
+    .star-slot {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 34px;
+      font-size: 32px;
+      line-height: 34px;
+      text-align: center;
+      color: #2f4561;
+      cursor: pointer;
+      user-select: none;
+    }
+    .star-slot .half-left,
+    .star-slot .half-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      overflow: hidden;
+      z-index: 2;
+    }
+    .star-slot .half-left { left: 0; }
+    .star-slot .half-right { right: 0; }
+    .star-slot .fill-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: var(--gold);
+      pointer-events: none;
+    }
+    .star-picker {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 0 4px;
     }
     .review-note {
       margin-top: 8px;
@@ -164,6 +212,98 @@
       line-height: 1.4;
       white-space: pre-wrap;
     }
+
+    /* Biisilista & kappalepisteytys */
+    .tracks-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .tracks-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .track-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .track-item.skipped {
+      opacity: 0.62;
+      border-style: dashed;
+    }
+    .track-left {
+      min-width: 0;
+      flex: 1;
+    }
+    .track-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-item.skipped .track-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .track-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .track-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .track-select {
+      width: auto;
+      padding: 6px 8px;
+      font-size: 13px;
+      border-radius: 8px;
+      background: var(--card);
+    }
+    .skip-btn {
+      padding: 6px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+      background: rgba(142, 163, 186, 0.14);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .skip-btn.active {
+      background: rgba(245, 185, 66, 0.18);
+      color: var(--gold);
+      border-color: rgba(245, 185, 66, 0.45);
+    }
+    .track-summary-list {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .track-summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+      gap: 8px;
+    }
+
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -233,18 +373,18 @@
       width: 100%;
       max-width: 600px;
       padding: 18px 16px 28px;
-      max-height: 90vh;
+      max-height: 92vh;
       overflow-y: auto;
     }
     .score-slider {
       width: 100%;
-      accent-color: var(--accent);
+      accent-color: var(--gold);
       margin: 10px 0;
     }
     .score-display {
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 800;
-      color: var(--accent-bright);
+      color: var(--gold);
       text-align: center;
     }
     .toast {
@@ -339,7 +479,7 @@
     <div class="card">
       <h3 style="margin-top:0;">Varmuuskopiointi</h3>
       <p style="font-size:13px; color:var(--muted); line-height:1.5;">
-        Kaikki arvostelusi ja kuuntelujonosi tallentuvat automaattisesti tämän puhelimen muistiin. Voit ottaa varmuuskopion tiedostoksi tai palauttaa sen täältä.
+        Kaikki arvostelusi, biisipisteytyksesi ja kuuntelujonosi tallentuvat automaattisesti tämän puhelimen muistiin. Voit ottaa varmuuskopion tiedostoksi tai palauttaa sen täältä.
       </p>
       <div class="actions">
         <button type="button" onclick="exportData()">Lataa varmuuskopio (.json)</button>
@@ -363,11 +503,39 @@
         <div id="modalYear" class="meta"></div>
       </div>
     </div>
-    <label style="font-size:13px; color:var(--muted);">Arvosana (1.0 – 10.0)</label>
-    <div class="score-display" id="scoreVal">8.0</div>
-    <input type="range" id="scoreSlider" class="score-slider" min="1" max="10" step="0.5" value="8" oninput="document.getElementById('scoreVal').textContent=parseFloat(this.value).toFixed(1)" />
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <label style="font-size:13px; color:var(--muted);">Kokonaisarvosana (0.5 – 5.0 tähteä)</label>
+      <button type="button" class="btn-secondary btn-sm" onclick="applyTrackAverageToScore()">Laske biiseistä</button>
+    </div>
+    <div class="score-display" id="scoreVal">4.0 / 5.0</div>
+    <div class="star-picker" id="starPicker"></div>
+    <input type="range" id="scoreSlider" class="score-slider" min="0.5" max="5" step="0.5" value="4" oninput="setScore(this.value)" />
+
     <label style="font-size:13px; color:var(--muted); display:block; margin-top:8px;">Raadin kommentit & parhaat biisit</label>
-    <textarea id="reviewNotes" rows="4" placeholder="Miltä levy kuulosti? Parhaat raidat..."></textarea>
+    <textarea id="reviewNotes" rows="3" placeholder="Miltä levy kuulosti? Parhaat raidat..."></textarea>
+
+    <!-- BIISIKOHTAINEN PISTEYTYS JA INTRO / VÄLISOITTO -OHITUS -->
+    <div class="tracks-section">
+      <div class="tracks-header">
+        <div>
+          <div style="font-size:14px; font-weight:700;">Biisikohtainen pisteytys</div>
+          <div id="trackAvgInfo" style="font-size:11px; color:var(--muted);">Ladataan biisilistaa...</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-secondary btn-sm" onclick="fetchTracksForActiveAlbum(true)">Hae biisit</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="toggleAddTrackRow()">+ Biisi</button>
+        </div>
+      </div>
+
+      <div id="addTrackBox" style="display:none; gap:6px; margin-bottom:8px;">
+        <input type="text" id="newTrackName" placeholder="Kappaleen nimi (esim. Intro tai 02. Biisi)" style="padding:9px 11px; font-size:14px;" />
+        <button type="button" class="btn-sm" onclick="addCustomTrack()">Lisää</button>
+      </div>
+
+      <div id="tracksList"></div>
+    </div>
+
     <div class="actions" style="margin-top:14px;">
       <button type="button" style="flex:1;" onclick="saveReview()">Tallenna arvio</button>
       <button type="button" class="btn-secondary" onclick="closeModal('reviewModal')">Peruuta</button>
@@ -414,6 +582,240 @@
   let reviews = JSON.parse(localStorage.getItem(STORAGE_REVIEWS) || '[]');
   let queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]');
   let activeAlbum = null;
+  let draftTracks = [];
+
+  function normalizeScore(val) {
+    const num = Math.min(5, Math.max(0.5, parseFloat(val) || 4));
+    return Math.round(num * 2) / 2;
+  }
+
+  function normalizeOptionalTrackScore(val) {
+    if (val === null || val === undefined || val === '') return null;
+    const num = parseFloat(val);
+    if (Number.isNaN(num)) return null;
+    const clamped = Math.min(5, Math.max(0.5, num));
+    return Math.round(clamped * 2) / 2;
+  }
+
+  function looksLikeInterlude(name) {
+    return /\b(intro|outro|interlude|skit|välisoitto)\b/i.test(name || '');
+  }
+
+  function renderStarsHtml(score) {
+    const s = normalizeScore(score);
+    let html = '<span class="stars-display" aria-label="' + s.toFixed(1) + ' / 5.0">';
+    for (let i = 1; i <= 5; i++) {
+      if (s >= i) {
+        html += '<span>★</span>';
+      } else if (s >= i - 0.5) {
+        html += '<span style="position:relative;display:inline-block;width:1em;color:#2f4561;">★<span style="position:absolute;left:0;top:0;width:50%;overflow:hidden;color:var(--gold);">★</span></span>';
+      } else {
+        html += '<span style="color:#2f4561;">★</span>';
+      }
+    }
+    html += '</span>';
+    return html;
+  }
+
+  function renderStarPicker(score) {
+    const s = normalizeScore(score);
+    const picker = document.getElementById('starPicker');
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+      let fillPct = 0;
+      if (s >= i) fillPct = 100;
+      else if (s >= i - 0.5) fillPct = 50;
+      html += `
+        <div class="star-slot">
+          <span>★</span>
+          <span class="fill-layer" style="width:${fillPct}%;">★</span>
+          <span class="half-left" onclick="setScore(${i - 0.5})" title="${(i - 0.5).toFixed(1)} tähteä"></span>
+          <span class="half-right" onclick="setScore(${i})" title="${i.toFixed(1)} tähteä"></span>
+        </div>
+      `;
+    }
+    picker.innerHTML = html;
+  }
+
+  function setScore(val) {
+    const s = normalizeScore(val);
+    document.getElementById('scoreSlider').value = s;
+    document.getElementById('scoreVal').textContent = `${s.toFixed(1)} / 5.0`;
+    renderStarPicker(s);
+  }
+
+  function computeRatedTracksAverage(tracks) {
+    const rated = (tracks || [])
+      .filter(t => !t.skipped && normalizeOptionalTrackScore(t.score) !== null)
+      .map(t => normalizeOptionalTrackScore(t.score));
+    if (!rated.length) return null;
+    const avg = rated.reduce((sum, n) => sum + n, 0) / rated.length;
+    return Math.round(avg * 2) / 2;
+  }
+
+  function applyTrackAverageToScore() {
+    const avg = computeRatedTracksAverage(draftTracks);
+    if (avg === null) {
+      showToast('Anna pisteitä vähintään yhdelle kappaleelle');
+      return;
+    }
+    setScore(avg);
+    showToast(`Kokonaisarvosana asetettu: ${avg.toFixed(1)} ★`);
+  }
+
+  function renderDraftTracks() {
+    const container = document.getElementById('tracksList');
+    const info = document.getElementById('trackAvgInfo');
+
+    const activeTracks = draftTracks.filter(t => !t.skipped);
+    const skippedCount = draftTracks.length - activeTracks.length;
+    const ratedScores = activeTracks
+      .map(t => normalizeOptionalTrackScore(t.score))
+      .filter(s => s !== null);
+
+    if (!draftTracks.length) {
+      info.textContent = 'Ei biisejä listalla – hae biisit tai lisää käsin.';
+      container.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:8px 2px;">Voit arvioida albumin myös suoraan ilman biisilistaa.</div>';
+      return;
+    }
+
+    if (ratedScores.length) {
+      const exactAvg = ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length;
+      const roundedHalf = Math.round(exactAvg * 2) / 2;
+      info.textContent = `Pisteytetty ${ratedScores.length}/${activeTracks.length} biisiä · Ka. ${exactAvg.toFixed(2)} (${roundedHalf.toFixed(1)} ★)` +
+        (skippedCount ? ` · Ohitettu: ${skippedCount}` : '');
+    } else {
+      info.textContent = `${draftTracks.length} kappaletta` + (skippedCount ? ` · Ohitettu: ${skippedCount}` : '');
+    }
+
+    const scoreOptions = ['', '5', '4.5', '4', '3.5', '3', '2.5', '2', '1.5', '1', '0.5'];
+    container.innerHTML = '';
+
+    draftTracks.forEach((tr, idx) => {
+      const s = normalizeOptionalTrackScore(tr.score);
+      const row = document.createElement('div');
+      row.className = 'track-item' + (tr.skipped ? ' skipped' : '');
+
+      const optsHtml = scoreOptions.map(val => {
+        const label = val === '' ? '– ★' : `${parseFloat(val).toFixed(1)} ★`;
+        const selected = (val === '' && s === null) || (s !== null && String(s) === val) ? 'selected' : '';
+        return `<option value="${val}" ${selected}>${label}</option>`;
+      }).join('');
+
+      row.innerHTML = `
+        <div class="track-left">
+          <div class="track-name">${tr.number ? tr.number + '. ' : ''}${escapeHtml(tr.title)}</div>
+          <div class="track-sub">${tr.skipped ? 'Ohitettu (intro / välisoitto – ei mukana keskiarvossa)' : 'Mukana arvioinnissa'}</div>
+        </div>
+        <div class="track-controls">
+          <select class="track-select" ${tr.skipped ? 'disabled' : ''} onchange="setDraftTrackScore(${idx}, this.value)">
+            ${optsHtml}
+          </select>
+          <button type="button" class="skip-btn ${tr.skipped ? 'active' : ''}" onclick="toggleSkipDraftTrack(${idx})">
+            ${tr.skipped ? 'Palauta' : 'Ohita'}
+          </button>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function setDraftTrackScore(idx, val) {
+    if (!draftTracks[idx]) return;
+    draftTracks[idx].score = normalizeOptionalTrackScore(val);
+    renderDraftTracks();
+  }
+
+  function toggleSkipDraftTrack(idx) {
+    if (!draftTracks[idx]) return;
+    draftTracks[idx].skipped = !draftTracks[idx].skipped;
+    renderDraftTracks();
+  }
+
+  function toggleAddTrackRow() {
+    const box = document.getElementById('addTrackBox');
+    const open = box.style.display === 'flex';
+    box.style.display = open ? 'none' : 'flex';
+    if (!open) document.getElementById('newTrackName').focus();
+  }
+
+  function addCustomTrack() {
+    const input = document.getElementById('newTrackName');
+    const title = input.value.trim();
+    if (!title) return;
+    draftTracks.push({
+      number: draftTracks.length + 1,
+      title,
+      score: null,
+      skipped: looksLikeInterlude(title)
+    });
+    input.value = '';
+    renderDraftTracks();
+  }
+
+  async function fetchTracksForActiveAlbum(notify = false) {
+    if (!activeAlbum) return;
+    const info = document.getElementById('trackAvgInfo');
+    info.textContent = 'Haetaan kappalelistaa...';
+
+    try {
+      const existingByName = new Map(
+        draftTracks.map(t => [String(t.title || '').toLowerCase(), t])
+      );
+
+      let tracks = [];
+      if (activeAlbum.id && !String(activeAlbum.id).startsWith('man_')) {
+        const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(activeAlbum.id)}&entity=song`);
+        const data = await res.json();
+        tracks = (data.results || [])
+          .filter(item => item.wrapperType === 'track' && item.trackName)
+          .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0))
+          .map((item, i) => {
+            const prev = existingByName.get(item.trackName.toLowerCase());
+            const autoSkip = looksLikeInterlude(item.trackName);
+            return {
+              number: item.trackNumber || (i + 1),
+              title: item.trackName,
+              score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+              skipped: prev ? Boolean(prev.skipped) : autoSkip
+            };
+          });
+      }
+
+      if (!tracks.length) {
+        const q = encodeURIComponent(`${activeAlbum.artist} ${activeAlbum.title}`);
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=40`);
+        const data = await res.json();
+        const albumLower = String(activeAlbum.title || '').toLowerCase();
+        const filtered = (data.results || []).filter(item =>
+          item.trackName && (!item.collectionName || item.collectionName.toLowerCase().includes(albumLower) || albumLower.includes(item.collectionName.toLowerCase()))
+        );
+        const sourceList = filtered.length ? filtered : (data.results || []);
+        sourceList.sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0));
+        tracks = sourceList.map((item, i) => {
+          const prev = existingByName.get(item.trackName.toLowerCase());
+          return {
+            number: item.trackNumber || (i + 1),
+            title: item.trackName,
+            score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+            skipped: prev ? Boolean(prev.skipped) : looksLikeInterlude(item.trackName)
+          };
+        });
+      }
+
+      if (tracks.length) {
+        draftTracks = tracks;
+        renderDraftTracks();
+        if (notify) showToast(`Haettiin ${tracks.length} kappaletta`);
+      } else {
+        renderDraftTracks();
+        if (notify) showToast('Biisilistaa ei löytynyt – lisää käsin');
+      }
+    } catch {
+      renderDraftTracks();
+      if (notify) showToast('Biisien haku epäonnistui');
+    }
+  }
 
   function persist() {
     localStorage.setItem(STORAGE_REVIEWS, JSON.stringify(reviews));
@@ -464,261 +866,4 @@
       }
       box.innerHTML = '';
       data.results.forEach(item => {
-        const album = {
-          id: String(item.collectionId),
-          artist: item.artistName || 'Tuntematon artisti',
-          title: item.collectionName || 'Nimetön albumi',
-          year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
-          cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '300x300') : placeholderCover()
-        };
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML = `
-          <div class="album-row">
-            <img class="cover" src="${album.cover}" alt="" />
-            <div class="info">
-              <div class="title">${escapeHtml(album.title)}</div>
-              <div class="artist">${escapeHtml(album.artist)}</div>
-              <div class="meta">${album.year}</div>
-            </div>
-          </div>
-          <div class="actions">
-            <button type="button" class="btn-sm" onclick='openReviewModal(${JSON.stringify(album).replace(/'/g, "&#39;")})'>⭐ Arvioi</button>
-            <button type="button" class="btn-secondary btn-sm" onclick='addToQueue(${JSON.stringify(album).replace(/'/g, "&#39;")})'>+ Jonoon</button>
-            <a href="${spotifyUrl(album.artist, album.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
-              <button type="button" class="btn-spotify btn-sm">Spotify</button>
-            </a>
-          </div>
-        `;
-        box.appendChild(card);
-      });
-    } catch (err) {
-      box.innerHTML = '<div class="empty">Haku epäonnistui. Tarkista verkkoyhteys tai lisää albumi käsin.</div>';
-    }
-  }
-
-  function addToQueue(album) {
-    if (queue.some(q => q.id === album.id)) {
-      showToast('Levy on jo kuuntelujonossa');
-      return;
-    }
-    queue.unshift({ ...album, addedAt: Date.now() });
-    persist();
-    showToast('Lisätty kuuntelujonoon');
-  }
-
-  function removeFromQueue(id) {
-    queue = queue.filter(q => q.id !== id);
-    persist();
-    renderQueue();
-  }
-
-  function openReviewModal(album) {
-    activeAlbum = album;
-    const existing = reviews.find(r => r.id === album.id);
-    document.getElementById('modalCover').src = album.cover || placeholderCover();
-    document.getElementById('modalTitle').textContent = album.title;
-    document.getElementById('modalArtist').textContent = album.artist;
-    document.getElementById('modalYear').textContent = album.year || '';
-    const score = existing ? existing.score : 8.0;
-    document.getElementById('scoreSlider').value = score;
-    document.getElementById('scoreVal').textContent = parseFloat(score).toFixed(1);
-    document.getElementById('reviewNotes').value = existing ? (existing.notes || '') : '';
-    document.getElementById('reviewModal').classList.add('open');
-  }
-
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('open');
-  }
-
-  function saveReview() {
-    if (!activeAlbum) return;
-    const score = parseFloat(document.getElementById('scoreSlider').value);
-    const notes = document.getElementById('reviewNotes').value.trim();
-    reviews = reviews.filter(r => r.id !== activeAlbum.id);
-    reviews.unshift({
-      ...activeAlbum,
-      score,
-      notes,
-      reviewedAt: Date.now()
-    });
-    queue = queue.filter(q => q.id !== activeAlbum.id);
-    persist();
-    closeModal('reviewModal');
-    renderReviews();
-    renderQueue();
-    showToast('Arvio tallennettu!');
-  }
-
-  function deleteReview(id) {
-    if (!confirm('Poistetaanko tämä arvostelu?')) return;
-    reviews = reviews.filter(r => r.id !== id);
-    persist();
-    renderReviews();
-  }
-
-  function renderReviews() {
-    const stats = document.getElementById('statsGrid');
-    const avg = reviews.length
-      ? (reviews.reduce((s, r) => s + r.score, 0) / reviews.length).toFixed(1)
-      : '–';
-    const best = reviews.length
-      ? Math.max(...reviews.map(r => r.score)).toFixed(1)
-      : '–';
-    stats.innerHTML = `
-      <div class="stat-box"><div class="stat-num">${reviews.length}</div><div class="stat-lbl">Arvioitua</div></div>
-      <div class="stat-box"><div class="stat-num">${avg}</div><div class="stat-lbl">Keskiarvo</div></div>
-      <div class="stat-box"><div class="stat-num">${best}</div><div class="stat-lbl">Korkein</div></div>
-    `;
-
-    const q = (document.getElementById('filterReviews').value || '').toLowerCase();
-    const sort = document.getElementById('sortReviews').value;
-    let list = reviews.filter(r =>
-      r.title.toLowerCase().includes(q) || r.artist.toLowerCase().includes(q)
-    );
-    if (sort === 'highest') list.sort((a, b) => b.score - a.score);
-    if (sort === 'lowest') list.sort((a, b) => a.score - b.score);
-
-    const container = document.getElementById('reviewsList');
-    if (list.length === 0) {
-      container.innerHTML = '<div class="empty">Ei vielä arvioituja levyjä. Hae albumi ja anna sille pisteet!</div>';
-      return;
-    }
-    container.innerHTML = '';
-    list.forEach(r => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="album-row">
-          <img class="cover" src="${r.cover || placeholderCover()}" alt="" />
-          <div class="info">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div class="title">${escapeHtml(r.title)}</div>
-              <span class="badge">${r.score.toFixed(1)} / 10</span>
-            </div>
-            <div class="artist">${escapeHtml(r.artist)}</div>
-            <div class="meta">${r.year || ''}</div>
-          </div>
-        </div>
-        ${r.notes ? `<div class="review-note">${escapeHtml(r.notes)}</div>` : ''}
-        <div class="actions">
-          <button type="button" class="btn-secondary btn-sm" onclick='openReviewModal(${JSON.stringify(r).replace(/'/g, "&#39;")})'>Muokkaa</button>
-          <a href="${spotifyUrl(r.artist, r.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
-            <button type="button" class="btn-spotify btn-sm">Spotify</button>
-          </a>
-          <button type="button" class="btn-danger btn-sm" onclick="deleteReview('${r.id}')">Poista</button>
-        </div>
-      `;
-      container.appendChild(card);
-    });
-  }
-
-  function renderQueue() {
-    const container = document.getElementById('queueList');
-    if (queue.length === 0) {
-      container.innerHTML = '<div class="empty">Kuuntelujono on tyhjä. Lisää levyjä hausta talteen myöhempää kuuntelua varten!</div>';
-      return;
-    }
-    container.innerHTML = '';
-    queue.forEach(item => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      card.innerHTML = `
-        <div class="album-row">
-          <img class="cover" src="${item.cover || placeholderCover()}" alt="" />
-          <div class="info">
-            <div class="title">${escapeHtml(item.title)}</div>
-            <div class="artist">${escapeHtml(item.artist)}</div>
-            <div class="meta">${item.year || ''}</div>
-          </div>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn-sm" onclick='openReviewModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>⭐ Arvioi nyt</button>
-          <a href="${spotifyUrl(item.artist, item.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
-            <button type="button" class="btn-spotify btn-sm">Spotify</button>
-          </a>
-          <button type="button" class="btn-danger btn-sm" onclick="removeFromQueue('${item.id}')">Poista</button>
-        </div>
-      `;
-      container.appendChild(card);
-    });
-  }
-
-  function openManualModal() {
-    document.getElementById('manArtist').value = '';
-    document.getElementById('manTitle').value = '';
-    document.getElementById('manYear').value = '';
-    document.getElementById('manualModal').classList.add('open');
-  }
-
-  function buildManualAlbum() {
-    const artist = document.getElementById('manArtist').value.trim();
-    const title = document.getElementById('manTitle').value.trim();
-    const year = document.getElementById('manYear').value.trim();
-    if (!artist || !title) {
-      alert('Kirjoita vähintään artisti ja albumin nimi.');
-      return null;
-    }
-    return {
-      id: 'man_' + Date.now(),
-      artist,
-      title,
-      year,
-      cover: placeholderCover()
-    };
-  }
-
-  function addManualToQueue() {
-    const album = buildManualAlbum();
-    if (!album) return;
-    addToQueue(album);
-    closeModal('manualModal');
-    renderQueue();
-  }
-
-  function addManualToReview() {
-    const album = buildManualAlbum();
-    if (!album) return;
-    closeModal('manualModal');
-    openReviewModal(album);
-  }
-
-  function exportData() {
-    const payload = JSON.stringify({ reviews, queue }, null, 2);
-    const blob = new Blob([payload], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `levyloki-varmuuskopio-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-  }
-
-  function importData(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      try {
-        const parsed = JSON.parse(ev.target.result);
-        if (Array.isArray(parsed.reviews)) reviews = parsed.reviews;
-        if (Array.isArray(parsed.queue)) queue = parsed.queue;
-        persist();
-        renderReviews();
-        renderQueue();
-        showToast('Varmuuskopio palautettu!');
-      } catch {
-        alert('Tiedoston lukeminen epäonnistui.');
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
-
-  persist();
-</script>
-</body>
-</html>
+        const
