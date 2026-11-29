@@ -177,42 +177,45 @@
       font-size: 16px;
       letter-spacing: 1px;
     }
-    .star-slot {
-      position: relative;
-      display: inline-block;
-      width: 34px;
-      height: 34px;
-      font-size: 32px;
-      line-height: 34px;
-      text-align: center;
-      color: #2f4561;
-      cursor: pointer;
-      user-select: none;
-    }
-    .star-slot .half-left,
-    .star-slot .half-right {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 50%;
-      overflow: hidden;
-      z-index: 2;
-    }
-    .star-slot .half-left { left: 0; }
-    .star-slot .half-right { right: 0; }
-    .star-slot .fill-layer {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      color: var(--gold);
-      pointer-events: none;
-    }
     .star-picker {
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 6px;
-      margin: 8px 0 4px;
+      gap: 4px;
+      margin: 6px 0 4px;
+      font-size: 32px;
+    }
+    .auto-score-card {
+      background: linear-gradient(180deg, rgba(25, 40, 59, 0.98) 0%, rgba(18, 30, 45, 0.98) 100%);
+      border: 1px solid rgba(245, 185, 66, 0.38);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .score-hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+      margin-bottom: 6px;
+    }
+    .score-sub-box {
+      background: rgba(11, 19, 30, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .score-sub-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .score-sub-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent-bright);
+      margin-top: 2px;
     }
     .vibe-box {
       background: var(--card-2);
@@ -229,7 +232,7 @@
     }
     .vibe-val {
       font-weight: 800;
-      font-size: 15px;
+      font-size: 16px;
       color: var(--accent-bright);
     }
     .review-note {
@@ -254,6 +257,16 @@
       gap: 8px;
       margin-bottom: 8px;
       flex-wrap: wrap;
+    }
+    .track-avg-banner {
+      background: rgba(35, 196, 131, 0.1);
+      border: 1px solid rgba(35, 196, 131, 0.28);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
     }
     .track-item {
       background: var(--card-2);
@@ -403,21 +416,19 @@
       max-height: 92vh;
       overflow-y: auto;
     }
-    .score-slider {
-      width: 100%;
-      accent-color: var(--gold);
-      margin: 10px 0;
-    }
     .vibe-slider {
       width: 100%;
       accent-color: var(--accent-bright);
       margin: 8px 0 2px;
     }
     .score-display {
-      font-size: 26px;
-      font-weight: 800;
+      font-size: 40px;
+      line-height: 1.05;
+      font-weight: 900;
       color: var(--gold);
       text-align: center;
+      letter-spacing: -0.5px;
+      margin-top: 4px;
     }
     .toast {
       position: fixed;
@@ -529,13 +540,24 @@
       </div>
     </div>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <label style="font-size:13px; color:var(--muted);">Kokonaisarvosana (0.5 – 5.0 tähteä)</label>
-      <button type="button" class="btn-secondary btn-sm" onclick="applyTrackAverageToScore()">Laske biiseistä + tunnelma</button>
+    <div class="auto-score-card">
+      <div style="font-size:12px; color:var(--muted); text-align:center; font-weight:700;">KOKONAISARVOSANA</div>
+      <div class="score-display" id="scoreVal">– / 5.0</div>
+      <div class="star-picker" id="starPicker"></div>
+
+      <div class="score-hero-grid">
+        <div class="score-sub-box">
+          <div class="score-sub-label">BIISIEN KESKIARVO</div>
+          <div class="score-sub-val" id="trackOnlyAvgVal">– ★</div>
+        </div>
+        <div class="score-sub-box">
+          <div class="score-sub-label">TUNNELMALISÄ</div>
+          <div class="score-sub-val" id="vibeSummaryVal">0.0 ★</div>
+        </div>
+      </div>
+
+      <div id="scoreFormulaHint" style="font-size:12px; color:#c6d5e6; text-align:center; margin-top:4px; font-weight:600;">Anna pisteitä ensimmäiselle biisille – keskiarvo lasketaan heti</div>
     </div>
-    <div class="score-display" id="scoreVal">4.0 / 5.0</div>
-    <div class="star-picker" id="starPicker"></div>
-    <input type="range" id="scoreSlider" class="score-slider" min="0.5" max="5" step="0.5" value="4" oninput="setScore(this.value)" />
 
     <div class="vibe-box">
       <div class="vibe-row">
@@ -545,7 +567,7 @@
         </div>
         <div class="vibe-val" id="vibeVal">0.0 ★</div>
       </div>
-      <input type="range" id="vibeSlider" class="vibe-slider" min="-2" max="2" step="0.5" value="0" oninput="setVibeBonus(this.value, true)" />
+      <input type="range" id="vibeSlider" class="vibe-slider" min="-2" max="2" step="0.5" value="0" oninput="setVibeBonus(this.value)" />
     </div>
 
     <label style="font-size:13px; color:var(--muted); display:block; margin-top:10px;">Raadin kommentit, tunnelma & parhaat biisit</label>
@@ -553,15 +575,14 @@
 
     <div class="tracks-section">
       <div class="tracks-header">
-        <div>
-          <div style="font-size:14px; font-weight:700;">Biisikohtainen pisteytys</div>
-          <div id="trackAvgInfo" style="font-size:11px; color:var(--muted);">Ladataan biisilistaa...</div>
-        </div>
+        <div style="font-size:14px; font-weight:700;">Biisikohtainen pisteytys</div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn-secondary btn-sm" onclick="fetchTracksForActiveAlbum(true)">Hae biisit</button>
           <button type="button" class="btn-secondary btn-sm" onclick="toggleAddTrackRow()">+ Biisi</button>
         </div>
       </div>
+
+      <div class="track-avg-banner" id="trackAvgInfo">Ladataan biisilistaa...</div>
 
       <div id="addTrackBox" style="display:none; gap:6px; margin-bottom:8px;">
         <input type="text" id="newTrackName" placeholder="Kappaleen nimi (esim. Intro tai 02. Biisi)" style="padding:9px 11px; font-size:14px;" />
@@ -618,6 +639,7 @@
   let activeAlbum = null;
   let draftTracks = [];
   let draftVibeBonus = 0;
+  let currentComputedScore = null;
   const albumRegistry = {};
 
   function registerAlbum(album) {
@@ -652,9 +674,16 @@
     if (album) addToQueue(album);
   }
 
+  function clampHalfStar(val) {
+    const num = parseFloat(val);
+    if (Number.isNaN(num)) return null;
+    const clamped = Math.min(5, Math.max(0.5, num));
+    return Math.round(clamped * 2) / 2;
+  }
+
   function normalizeScore(val) {
-    const num = Math.min(5, Math.max(0.5, parseFloat(val) || 4));
-    return Math.round(num * 2) / 2;
+    const clamped = clampHalfStar(val);
+    return clamped !== null ? clamped : 0.5;
   }
 
   function normalizeVibeBonus(val) {
@@ -673,10 +702,7 @@
 
   function normalizeOptionalTrackScore(val) {
     if (val === null || val === undefined || val === '') return null;
-    const num = parseFloat(val);
-    if (Number.isNaN(num)) return null;
-    const clamped = Math.min(5, Math.max(0.5, num));
-    return Math.round(clamped * 2) / 2;
+    return clampHalfStar(val);
   }
 
   function looksLikeInterlude(name) {
@@ -699,89 +725,94 @@
     return html;
   }
 
-  function renderStarPicker(score) {
-    const s = normalizeScore(score);
+  function renderComputedStarPicker(score) {
     const picker = document.getElementById('starPicker');
-    let html = '';
-    for (let i = 1; i <= 5; i++) {
-      let fillPct = 0;
-      if (s >= i) fillPct = 100;
-      else if (s >= i - 0.5) fillPct = 50;
-      html += `
-        <div class="star-slot">
-          <span>★</span>
-          <span class="fill-layer" style="width:${fillPct}%;">★</span>
-          <span class="half-left" onclick="setScore(${i - 0.5})" title="${(i - 0.5).toFixed(1)} tähteä"></span>
-          <span class="half-right" onclick="setScore(${i})" title="${i.toFixed(1)} tähteä"></span>
-        </div>
-      `;
+    if (score === null) {
+      picker.innerHTML = '<span style="color:#2f4561;">★★★★★</span>';
+      return;
     }
-    picker.innerHTML = html;
+    picker.innerHTML = renderStarsHtml(score);
   }
 
-  function setScore(val) {
-    const s = normalizeScore(val);
-    document.getElementById('scoreSlider').value = s;
-    document.getElementById('scoreVal').textContent = `${s.toFixed(1)} / 5.0`;
-    renderStarPicker(s);
+  function getIncludedRatedScores(tracks) {
+    return (tracks || [])
+      .filter(t => !t.skipped)
+      .map(t => normalizeOptionalTrackScore(t.score))
+      .filter(s => s !== null);
   }
 
-  function setVibeBonus(val, updateFromTracksIfRated = false) {
+  function computeExactTrackAverage(tracks) {
+    const rated = getIncludedRatedScores(tracks);
+    if (!rated.length) return null;
+    return rated.reduce((sum, n) => sum + n, 0) / rated.length;
+  }
+
+  function recalculateAutomaticScore(fallbackExistingScore = null) {
+    const rated = getIncludedRatedScores(draftTracks);
+    const scoreValEl = document.getElementById('scoreVal');
+    const trackOnlyAvgEl = document.getElementById('trackOnlyAvgVal');
+    const vibeSummaryEl = document.getElementById('vibeSummaryVal');
+    const hintEl = document.getElementById('scoreFormulaHint');
+
+    vibeSummaryEl.textContent = formatSignedStars(draftVibeBonus);
+
+    if (rated.length > 0) {
+      const exactAvg = rated.reduce((sum, n) => sum + n, 0) / rated.length;
+      const combined = normalizeScore(exactAvg + draftVibeBonus);
+      currentComputedScore = combined;
+      scoreValEl.textContent = `${combined.toFixed(1)} / 5.0`;
+      trackOnlyAvgEl.textContent = `${exactAvg.toFixed(2)} ★`;
+      renderComputedStarPicker(combined);
+      hintEl.textContent = `Biisien keskiarvo ${exactAvg.toFixed(2)} (${rated.length} biisiä) + tunnelma ${formatSignedStars(draftVibeBonus)} = ${combined.toFixed(1)} ★`;
+      return;
+    }
+
+    trackOnlyAvgEl.textContent = '– ★';
+
+    if (fallbackExistingScore !== null) {
+      const fallback = normalizeScore(fallbackExistingScore);
+      currentComputedScore = fallback;
+      scoreValEl.textContent = `${fallback.toFixed(1)} / 5.0`;
+      renderComputedStarPicker(fallback);
+      hintEl.textContent = 'Aiemmin tallennettu arvosana (ei pisteytettyjä biisejä nyt)';
+      return;
+    }
+
+    currentComputedScore = null;
+    scoreValEl.textContent = '– / 5.0';
+    renderComputedStarPicker(null);
+    hintEl.textContent = 'Anna pisteitä ensimmäiselle biisille – välistä jätetyt eivät vaikuta';
+  }
+
+  function setVibeBonus(val) {
     draftVibeBonus = normalizeVibeBonus(val);
     document.getElementById('vibeSlider').value = draftVibeBonus;
     document.getElementById('vibeVal').textContent = formatSignedStars(draftVibeBonus);
-    if (updateFromTracksIfRated) {
-      const avg = computeRatedTracksAverage(draftTracks);
-      if (avg !== null) {
-        setScore(avg + draftVibeBonus);
-      }
-    }
-  }
-
-  function computeRatedTracksAverage(tracks) {
-    const rated = (tracks || [])
-      .filter(t => !t.skipped && normalizeOptionalTrackScore(t.score) !== null)
-      .map(t => normalizeOptionalTrackScore(t.score));
-    if (!rated.length) return null;
-    const avg = rated.reduce((sum, n) => sum + n, 0) / rated.length;
-    return Math.round(avg * 2) / 2;
-  }
-
-  function applyTrackAverageToScore() {
-    const avg = computeRatedTracksAverage(draftTracks);
-    if (avg === null) {
-      showToast('Anna pisteitä vähintään yhdelle kappaleelle');
-      return;
-    }
-    const combined = normalizeScore(avg + draftVibeBonus);
-    setScore(combined);
-    showToast(`Arvosana ${combined.toFixed(1)} ★ (biisit ${avg.toFixed(1)} + tunnelma ${formatSignedStars(draftVibeBonus)})`);
+    recalculateAutomaticScore();
+    renderDraftTracks();
   }
 
   function renderDraftTracks() {
     const container = document.getElementById('tracksList');
     const info = document.getElementById('trackAvgInfo');
 
-    const activeTracks = draftTracks.filter(t => !t.skipped);
-    const skippedCount = draftTracks.length - activeTracks.length;
-    const ratedScores = activeTracks
-      .map(t => normalizeOptionalTrackScore(t.score))
-      .filter(s => s !== null);
+    const ratedScores = getIncludedRatedScores(draftTracks);
+    const skippedCount = draftTracks.filter(t => t.skipped).length;
 
     if (!draftTracks.length) {
       info.textContent = 'Ei biisejä listalla – hae biisit tai lisää käsin.';
-      container.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:8px 2px;">Voit arvioida albumin myös suoraan kokonaisarvosanalla ja tunnelmalla.</div>';
+      container.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:8px 2px;">Hae biisilista tai lisää kappaleita, ja anna niille tähtiä.</div>';
       return;
     }
 
-    if (ratedScores.length) {
+    if (ratedScores.length > 0) {
       const exactAvg = ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length;
       const roundedHalf = Math.round(exactAvg * 2) / 2;
-      const withVibe = normalizeScore(roundedHalf + draftVibeBonus);
-      info.textContent = `Biisit ${ratedScores.length}/${activeTracks.length}: ka. ${roundedHalf.toFixed(1)} ★ · Tunnelma ${formatSignedStars(draftVibeBonus)} → ${withVibe.toFixed(1)} ★` +
-        (skippedCount ? ` · Ohitettu: ${skippedCount}` : '');
+      const withVibe = normalizeScore(exactAvg + draftVibeBonus);
+      info.textContent = `Biisien keskiarvo: ${exactAvg.toFixed(2)} ★ (pyöristetty ${roundedHalf.toFixed(1)} ★) · Pisteytetty ${ratedScores.length} biisiä · Yhteensä ${withVibe.toFixed(1)} ★` +
+        (skippedCount ? ` · Välistä: ${skippedCount}` : '');
     } else {
-      info.textContent = `${draftTracks.length} kappaletta` + (skippedCount ? ` · Ohitettu: ${skippedCount}` : '');
+      info.textContent = `${draftTracks.length} kappaletta · 0 pisteytetty` + (skippedCount ? ` · Välistä: ${skippedCount}` : '');
     }
 
     const scoreOptions = ['', '5', '4.5', '4', '3.5', '3', '2.5', '2', '1.5', '1', '0.5'];
@@ -801,7 +832,7 @@
       row.innerHTML = `
         <div class="track-left">
           <div class="track-name">${tr.number ? tr.number + '. ' : ''}${escapeHtml(tr.title)}</div>
-          <div class="track-sub">${tr.skipped ? 'Ohitettu (intro / välisoitto – ei mukana keskiarvossa)' : 'Mukana arvioinnissa'}</div>
+          <div class="track-sub">${tr.skipped ? 'Jätetty välistä (intro / välisoitto – ei muuta arvosanaa)' : (s !== null ? 'Mukana keskiarvossa' : 'Ei pisteytetty')}</div>
         </div>
         <div class="track-controls">
           <select class="track-select" ${tr.skipped ? 'disabled' : ''} onchange="setDraftTrackScore(${idx}, this.value)">
@@ -819,12 +850,14 @@
   function setDraftTrackScore(idx, val) {
     if (!draftTracks[idx]) return;
     draftTracks[idx].score = normalizeOptionalTrackScore(val);
+    recalculateAutomaticScore();
     renderDraftTracks();
   }
 
   function toggleSkipDraftTrack(idx) {
     if (!draftTracks[idx]) return;
     draftTracks[idx].skipped = !draftTracks[idx].skipped;
+    recalculateAutomaticScore();
     renderDraftTracks();
   }
 
@@ -846,6 +879,7 @@
       skipped: looksLikeInterlude(title)
     });
     input.value = '';
+    recalculateAutomaticScore();
     renderDraftTracks();
   }
 
@@ -904,13 +938,16 @@
 
       if (tracks.length) {
         draftTracks = tracks;
+        recalculateAutomaticScore();
         renderDraftTracks();
         if (notify) showToast(`Haettiin ${tracks.length} kappaletta`);
       } else {
+        recalculateAutomaticScore();
         renderDraftTracks();
         if (notify) showToast('Biisilistaa ei löytynyt – lisää käsin');
       }
     } catch {
+      recalculateAutomaticScore();
       renderDraftTracks();
       if (notify) showToast('Biisien haku epäonnistui');
     }
@@ -1034,9 +1071,11 @@
     document.getElementById('modalTitle').textContent = album.title;
     document.getElementById('modalArtist').textContent = album.artist;
     document.getElementById('modalYear').textContent = album.year || '';
-    const score = existing ? normalizeScore(existing.score) : 4.0;
-    setScore(score);
-    setVibeBonus(existing ? existing.vibeBonus : 0, false);
+
+    draftVibeBonus = normalizeVibeBonus(existing ? existing.vibeBonus : 0);
+    document.getElementById('vibeSlider').value = draftVibeBonus;
+    document.getElementById('vibeVal').textContent = formatSignedStars(draftVibeBonus);
+
     document.getElementById('reviewNotes').value = existing ? (existing.notes || '') : '';
     document.getElementById('addTrackBox').style.display = 'none';
     document.getElementById('newTrackName').value = '';
@@ -1050,6 +1089,7 @@
         }))
       : [];
 
+    recalculateAutomaticScore(existing ? existing.score : null);
     renderDraftTracks();
     document.getElementById('reviewModal').classList.add('open');
 
@@ -1064,8 +1104,12 @@
 
   function saveReview() {
     if (!activeAlbum) return;
-    const score = normalizeScore(document.getElementById('scoreSlider').value);
     const vibeBonus = normalizeVibeBonus(document.getElementById('vibeSlider').value);
+    const exactAvg = computeExactTrackAverage(draftTracks);
+    const score = exactAvg !== null
+      ? normalizeScore(exactAvg + vibeBonus)
+      : normalizeScore(currentComputedScore !== null ? currentComputedScore : (0.5 + vibeBonus));
+
     const notes = document.getElementById('reviewNotes').value.trim();
     const cleanedTracks = draftTracks.map((t, idx) => ({
       number: t.number || (idx + 1),
@@ -1088,7 +1132,7 @@
     closeModal('reviewModal');
     renderReviews();
     renderQueue();
-    showToast('Arvio tallennettu!');
+    showToast(`Arvio tallennettu (${score.toFixed(1)} ★)!`);
   }
 
   function deleteReview(id) {
@@ -1123,7 +1167,7 @@
 
     const container = document.getElementById('reviewsList');
     if (list.length === 0) {
-      container.innerHTML = '<div class="empty">Ei vielä arvioituja levyjä. Hae albumi ja anna sille tähtiä!</div>';
+      container.innerHTML = '<div class="empty">Ei vielä arvioituja levyjä. Hae albumi ja anna biiseille tähtiä!</div>';
       return;
     }
     container.innerHTML = '';
