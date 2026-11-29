@@ -158,6 +158,17 @@
       border-radius: 8px;
       flex-shrink: 0;
     }
+    .vibe-pill {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-bright);
+      background: rgba(35, 196, 131, 0.12);
+      border: 1px solid rgba(35, 196, 131, 0.3);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
     .stars-display {
       display: inline-flex;
       align-items: center;
@@ -202,6 +213,24 @@
       align-items: center;
       gap: 6px;
       margin: 8px 0 4px;
+    }
+    .vibe-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .vibe-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .vibe-val {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--accent-bright);
     }
     .review-note {
       margin-top: 8px;
@@ -379,6 +408,11 @@
       accent-color: var(--gold);
       margin: 10px 0;
     }
+    .vibe-slider {
+      width: 100%;
+      accent-color: var(--accent-bright);
+      margin: 8px 0 2px;
+    }
     .score-display {
       font-size: 26px;
       font-weight: 800;
@@ -471,7 +505,7 @@
     <div class="card">
       <h3 style="margin-top:0;">Varmuuskopiointi</h3>
       <p style="font-size:13px; color:var(--muted); line-height:1.5;">
-        Kaikki arvostelusi, biisipisteytyksesi ja kuuntelujonosi tallentuvat automaattisesti tämän puhelimen muistiin. Voit ottaa varmuuskopion tiedostoksi tai palauttaa sen täältä.
+        Kaikki arvostelusi, tunnelmapisteet, biisipisteytyksesi ja kuuntelujonosi tallentuvat automaattisesti tämän puhelimen muistiin. Voit ottaa varmuuskopion tiedostoksi tai palauttaa sen täältä.
       </p>
       <div class="actions">
         <button type="button" onclick="exportData()">Lataa varmuuskopio (.json)</button>
@@ -497,14 +531,25 @@
 
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <label style="font-size:13px; color:var(--muted);">Kokonaisarvosana (0.5 – 5.0 tähteä)</label>
-      <button type="button" class="btn-secondary btn-sm" onclick="applyTrackAverageToScore()">Laske biiseistä</button>
+      <button type="button" class="btn-secondary btn-sm" onclick="applyTrackAverageToScore()">Laske biiseistä + tunnelma</button>
     </div>
     <div class="score-display" id="scoreVal">4.0 / 5.0</div>
     <div class="star-picker" id="starPicker"></div>
     <input type="range" id="scoreSlider" class="score-slider" min="0.5" max="5" step="0.5" value="4" oninput="setScore(this.value)" />
 
-    <label style="font-size:13px; color:var(--muted); display:block; margin-top:8px;">Raadin kommentit & parhaat biisit</label>
-    <textarea id="reviewNotes" rows="3" placeholder="Miltä levy kuulosti? Parhaat raidat..."></textarea>
+    <div class="vibe-box">
+      <div class="vibe-row">
+        <div>
+          <div style="font-size:13px; font-weight:700;">Levyn tunnelma & kokonaisuus</div>
+          <div style="font-size:11px; color:var(--muted);">Lisätähdet tai -miinukset biisien keskiarvon päälle (-2.0 – +2.0 ★)</div>
+        </div>
+        <div class="vibe-val" id="vibeVal">0.0 ★</div>
+      </div>
+      <input type="range" id="vibeSlider" class="vibe-slider" min="-2" max="2" step="0.5" value="0" oninput="setVibeBonus(this.value, true)" />
+    </div>
+
+    <label style="font-size:13px; color:var(--muted); display:block; margin-top:10px;">Raadin kommentit, tunnelma & parhaat biisit</label>
+    <textarea id="reviewNotes" rows="3" placeholder="Millainen tunnelma levyllä on? Parhaat raidat..."></textarea>
 
     <div class="tracks-section">
       <div class="tracks-header">
@@ -572,6 +617,7 @@
   let queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]');
   let activeAlbum = null;
   let draftTracks = [];
+  let draftVibeBonus = 0;
   const albumRegistry = {};
 
   function registerAlbum(album) {
@@ -609,6 +655,20 @@
   function normalizeScore(val) {
     const num = Math.min(5, Math.max(0.5, parseFloat(val) || 4));
     return Math.round(num * 2) / 2;
+  }
+
+  function normalizeVibeBonus(val) {
+    const num = parseFloat(val);
+    if (Number.isNaN(num)) return 0;
+    const clamped = Math.min(2, Math.max(-2, num));
+    return Math.round(clamped * 2) / 2;
+  }
+
+  function formatSignedStars(val) {
+    const v = normalizeVibeBonus(val);
+    if (v > 0) return `+${v.toFixed(1)} ★`;
+    if (v < 0) return `${v.toFixed(1)} ★`;
+    return '0.0 ★';
   }
 
   function normalizeOptionalTrackScore(val) {
@@ -666,6 +726,18 @@
     renderStarPicker(s);
   }
 
+  function setVibeBonus(val, updateFromTracksIfRated = false) {
+    draftVibeBonus = normalizeVibeBonus(val);
+    document.getElementById('vibeSlider').value = draftVibeBonus;
+    document.getElementById('vibeVal').textContent = formatSignedStars(draftVibeBonus);
+    if (updateFromTracksIfRated) {
+      const avg = computeRatedTracksAverage(draftTracks);
+      if (avg !== null) {
+        setScore(avg + draftVibeBonus);
+      }
+    }
+  }
+
   function computeRatedTracksAverage(tracks) {
     const rated = (tracks || [])
       .filter(t => !t.skipped && normalizeOptionalTrackScore(t.score) !== null)
@@ -681,8 +753,9 @@
       showToast('Anna pisteitä vähintään yhdelle kappaleelle');
       return;
     }
-    setScore(avg);
-    showToast(`Kokonaisarvosana asetettu: ${avg.toFixed(1)} ★`);
+    const combined = normalizeScore(avg + draftVibeBonus);
+    setScore(combined);
+    showToast(`Arvosana ${combined.toFixed(1)} ★ (biisit ${avg.toFixed(1)} + tunnelma ${formatSignedStars(draftVibeBonus)})`);
   }
 
   function renderDraftTracks() {
@@ -697,14 +770,15 @@
 
     if (!draftTracks.length) {
       info.textContent = 'Ei biisejä listalla – hae biisit tai lisää käsin.';
-      container.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:8px 2px;">Voit arvioida albumin myös suoraan ilman biisilistaa.</div>';
+      container.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:8px 2px;">Voit arvioida albumin myös suoraan kokonaisarvosanalla ja tunnelmalla.</div>';
       return;
     }
 
     if (ratedScores.length) {
       const exactAvg = ratedScores.reduce((a, b) => a + b, 0) / ratedScores.length;
       const roundedHalf = Math.round(exactAvg * 2) / 2;
-      info.textContent = `Pisteytetty ${ratedScores.length}/${activeTracks.length} biisiä · Ka. ${exactAvg.toFixed(2)} (${roundedHalf.toFixed(1)} ★)` +
+      const withVibe = normalizeScore(roundedHalf + draftVibeBonus);
+      info.textContent = `Biisit ${ratedScores.length}/${activeTracks.length}: ka. ${roundedHalf.toFixed(1)} ★ · Tunnelma ${formatSignedStars(draftVibeBonus)} → ${withVibe.toFixed(1)} ★` +
         (skippedCount ? ` · Ohitettu: ${skippedCount}` : '');
     } else {
       info.textContent = `${draftTracks.length} kappaletta` + (skippedCount ? ` · Ohitettu: ${skippedCount}` : '');
@@ -962,6 +1036,7 @@
     document.getElementById('modalYear').textContent = album.year || '';
     const score = existing ? normalizeScore(existing.score) : 4.0;
     setScore(score);
+    setVibeBonus(existing ? existing.vibeBonus : 0, false);
     document.getElementById('reviewNotes').value = existing ? (existing.notes || '') : '';
     document.getElementById('addTrackBox').style.display = 'none';
     document.getElementById('newTrackName').value = '';
@@ -990,6 +1065,7 @@
   function saveReview() {
     if (!activeAlbum) return;
     const score = normalizeScore(document.getElementById('scoreSlider').value);
+    const vibeBonus = normalizeVibeBonus(document.getElementById('vibeSlider').value);
     const notes = document.getElementById('reviewNotes').value.trim();
     const cleanedTracks = draftTracks.map((t, idx) => ({
       number: t.number || (idx + 1),
@@ -1002,6 +1078,7 @@
     reviews.unshift({
       ...activeAlbum,
       score,
+      vibeBonus,
       notes,
       tracks: cleanedTracks,
       reviewedAt: Date.now()
@@ -1052,7 +1129,8 @@
     container.innerHTML = '';
     list.forEach(r => {
       const s = normalizeScore(r.score);
-      const encoded = encodePayload({ ...r, score: s });
+      const vibe = normalizeVibeBonus(r.vibeBonus);
+      const encoded = encodePayload({ ...r, score: s, vibeBonus: vibe });
       const tracks = Array.isArray(r.tracks) ? r.tracks : [];
       const ratedOrSkipped = tracks.filter(t => t.skipped || normalizeOptionalTrackScore(t.score) !== null);
       const skippedNames = tracks.filter(t => t.skipped).map(t => t.title);
@@ -1071,6 +1149,10 @@
         tracksSummaryHtml = `<div class="track-summary-list">Ohitetut kappaleet: ${escapeHtml(skippedNames.join(', '))}</div>`;
       }
 
+      const vibeBadgeHtml = vibe !== 0
+        ? `<span class="vibe-pill">Tunnelma ${formatSignedStars(vibe)}</span>`
+        : '';
+
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
@@ -1081,7 +1163,7 @@
               <div class="title">${escapeHtml(r.title)}</div>
               <span class="badge">${s.toFixed(1)} ★</span>
             </div>
-            <div style="margin-top:3px;">${renderStarsHtml(s)}</div>
+            <div style="margin-top:3px; display:flex; align-items:center; flex-wrap:wrap;">${renderStarsHtml(s)}${vibeBadgeHtml}</div>
             <div class="artist">${escapeHtml(r.artist)}</div>
             <div class="meta">${escapeHtml(r.year || '')}</div>
           </div>
