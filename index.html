@@ -661,6 +661,7 @@
   const STORAGE_REVIEWS = 'levyloki_reviews_v1';
   const STORAGE_QUEUE = 'levyloki_queue_v1';
   const MB_HEADERS = { 'Accept': 'application/json' };
+  const caaCache = {};
 
   let reviews = JSON.parse(localStorage.getItem(STORAGE_REVIEWS) || '[]');
   let queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]');
@@ -972,6 +973,68 @@
     renderDraftTracks();
   }
 
+  async function resolveCoverArtUrl(album) {
+    if (!album) return placeholderCover();
+    if (album.cover && !album.cover.startsWith('data:image/svg+xml')) {
+      return album.cover;
+    }
+
+    if (album.mbReleaseId) {
+      if (Object.prototype.hasOwnProperty.call(caaCache, album.mbReleaseId)) {
+        if (caaCache[album.mbReleaseId]) return caaCache[album.mbReleaseId];
+      } else {
+        try {
+          const caaRes = await fetch(`https://coverartarchive.org/release/${encodeURIComponent(album.mbReleaseId)}`);
+          if (caaRes.ok) {
+            const caaData = await caaRes.json();
+            const imgs = Array.isArray(caaData.images) ? caaData.images : [];
+            const front = imgs.find(im => im.front) || imgs[0];
+            const thumbs = (front && front.thumbnails) || {};
+            const url = thumbs['500'] || thumbs.large || thumbs['250'] || (front && front.image) || '';
+            if (url) {
+              caaCache[album.mbReleaseId] = url;
+              return url;
+            }
+          }
+          caaCache[album.mbReleaseId] = '';
+        } catch {
+          caaCache[album.mbReleaseId] = '';
+        }
+      }
+    }
+
+    const q = encodeURIComponent(`${album.artist} ${album.title}`);
+    for (const country of ['FI', 'SE', 'GB', 'US']) {
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=album&country=${country}&limit=5`);
+        if (res.ok) {
+          const data = await res.json();
+          const hit = (data.results || []).find(item => item.artworkUrl100);
+          if (hit && hit.artworkUrl100) {
+            return hit.artworkUrl100.replace('100x100', '600x600');
+          }
+        }
+      } catch {
+        // jatka seuraavaan maakauppaan
+      }
+    }
+
+    return placeholderCover();
+  }
+
+  async function enrichCoversForResults(albums) {
+    const targets = albums.filter(a => !a.cover || a.cover.startsWith('data:image/svg+xml')).slice(0, 12);
+    await Promise.allSettled(targets.map(async album => {
+      const foundCover = await resolveCoverArtUrl(album);
+      if (foundCover && !foundCover.startsWith('data:image/svg+xml')) {
+        album.cover = foundCover;
+        registerAlbum(album);
+        const imgEl = document.querySelector(`img.cover[data-album-id="${CSS.escape(album.id)}"]`);
+        if (imgEl) imgEl.src = foundCover;
+      }
+    }));
+  }
+
   async function fetchMusicBrainzTracks(mbReleaseId) {
     if (!mbReleaseId) return [];
     const url = `https://musicbrainz.org/ws/2/release/${encodeURIComponent(mbReleaseId)}?inc=recordings&fmt=json`;
@@ -1180,9 +1243,7 @@
         artist: artistName,
         title: rel.title || 'Nimetön albumi',
         year,
-        cover: mbid
-          ? `https://coverartarchive.org/release/${encodeURIComponent(mbid)}/front-250`
-          : placeholderCover(),
+        cover: placeholderCover(),
         source: 'MusicBrainz'
       });
     });
@@ -1273,7 +1334,7 @@
         card.className = 'card';
         card.innerHTML = `
           <div class="album-row">
-            <img class="cover" src="${escapeHtml(album.cover)}" onerror="this.onerror=null;this.src='${placeholderCover()}'" alt="" />
+            <img class="cover" data-album-id="${escapeHtml(album.id)}" src="${escapeHtml(album.cover)}" onerror="this.onerror=null;this.src='${placeholderCover()}'" alt="" />
             <div class="info">
               <div class="title">${escapeHtml(album.title)}</div>
               <div class="artist">${escapeHtml(album.artist)}</div>
@@ -1290,6 +1351,8 @@
         `;
         box.appendChild(card);
       });
+
+      enrichCoversForResults(uniqueResults);
     } catch (err) {
       console.error('Haku epäonnistui:', err);
       box.innerHTML = `<div class="empty">Haku epäonnistui (${escapeHtml(err.message || 'verkkovirhe')}). Voit lisätä levyn käsin <strong>+ Lisää käsin</strong> -napista.</div>`;
@@ -1314,9 +1377,13 @@
     if (action === 'remove-queue') removeFromQueue(id);
   });
 
-  function addToQueue(album) {
+  async function addToQueue(album) {
     const clean = sanitizeAlbum(album);
     if (!clean) return;
+    if (clean.cover.startsWith('data:image/svg+xml')) {
+      clean.cover = await resolveCoverArtUrl(clean);
+      registerAlbum(clean);
+    }
     if (queue.some(q => q.id === clean.id)) {
       showToast('Levy on jo kuuntelujonossa');
       return;
@@ -1332,7 +1399,7 @@
     renderQueue();
   }
 
-  function openReviewModal(album) {
+  async function openReviewModal(album) {
     const clean = sanitizeAlbum(album);
     if (!clean) return;
     activeAlbum = clean;
@@ -1367,6 +1434,16 @@
     recalculateAutomaticScore(existing ? existing.score : null);
     renderDraftTracks();
     document.getElementById('reviewModal').classList.add('open');
+
+    if (clean.cover.startsWith('data:image/svg+xml')) {
+      const resolved = await resolveCoverArtUrl(clean);
+      if (resolved && !resolved.startsWith('data:image/svg+xml')) {
+        clean.cover = resolved;
+        activeAlbum = clean;
+        registerAlbum(clean);
+        modalCoverEl.src = resolved;
+      }
+    }
 
     if (!draftTracks.length && !String(clean.id || '').startsWith('man_')) {
       fetchTracksForActiveAlbum(false);
