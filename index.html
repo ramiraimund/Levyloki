@@ -189,6 +189,34 @@
       gap: 8px;
       margin-top: 10px;
     }
+    .cover-manual-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .cover-manual-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .cover-picker-grid {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-top: 8px;
+      padding-bottom: 4px;
+    }
+    .cover-choice {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -509,7 +537,7 @@
       <button type="submit">Hae</button>
     </form>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <span style="font-size:12px; color:var(--muted);">Haku: iTunes + MusicBrainz</span>
+      <span style="font-size:12px; color:var(--muted);">Haku: Deezer + iTunes</span>
       <button type="button" class="btn-secondary btn-sm" onclick="openManualModal()">+ Lisää käsin</button>
     </div>
     <div id="searchResults">
@@ -557,14 +585,26 @@
 
 <div id="reviewModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('reviewModal')">
   <div class="modal">
-    <div class="album-row" style="margin-bottom:14px;">
+    <div class="album-row" style="margin-bottom:10px;">
       <img id="modalCover" class="cover" src="" alt="" />
       <div class="info">
         <div id="modalTitle" class="title"></div>
         <div id="modalArtist" class="artist"></div>
         <div id="modalYear" class="meta"></div>
       </div>
-      <button type="button" class="btn-secondary btn-sm" onclick="downloadCoverToDevice()">Tallenna kansi</button>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button type="button" class="btn-secondary btn-sm" onclick="toggleManualCoverSearch()">Hae kansi</button>
+        <button type="button" class="btn-secondary btn-sm" onclick="downloadCoverToDevice()">Tallenna</button>
+      </div>
+    </div>
+
+    <div id="manualCoverBox" class="cover-manual-box" style="display:none;">
+      <div style="font-size:12px; font-weight:700; color:var(--muted);">Hae kansikuva manuaalisesti (levyn nimi valmiina)</div>
+      <div class="cover-manual-row">
+        <input type="text" id="manualCoverQuery" placeholder="Albumin nimi..." style="padding:8px 10px; font-size:14px;" />
+        <button type="button" class="btn-sm" onclick="searchManualCover()">Etsi</button>
+      </div>
+      <div id="manualCoverChoices" class="cover-picker-grid"></div>
     </div>
 
     <div class="auto-score-card">
@@ -621,7 +661,7 @@
 
     <div class="actions" style="margin-top:14px;">
       <button type="button" style="flex:1;" onclick="saveReview()">Tallenna arvio</button>
-      <button type="button" class="btn-secondary" onclick="closeModal('reviewModal')">Peruuta</button>
+      <button type="button" class="btn-secondary" onclick="closeModal('reviewModal')">Sulje</button>
     </div>
   </div>
 </div>
@@ -661,7 +701,6 @@
   const STORAGE_REVIEWS = 'levyloki_reviews_v1';
   const STORAGE_QUEUE = 'levyloki_queue_v1';
   const MB_HEADERS = { 'Accept': 'application/json' };
-  const caaCache = {};
 
   let reviews = JSON.parse(localStorage.getItem(STORAGE_REVIEWS) || '[]');
   let queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]');
@@ -669,6 +708,7 @@
   let draftTracks = [];
   let draftVibeBonus = 0;
   let currentComputedScore = null;
+  let pushedModalState = false;
   const albumRegistry = {};
 
   function sanitizeAlbum(raw) {
@@ -678,11 +718,13 @@
       : placeholderCover();
     const album = {
       id: String(raw.id || ('alb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
+      deezerId: raw.deezerId ? String(raw.deezerId) : '',
       mbReleaseId: raw.mbReleaseId ? String(raw.mbReleaseId) : '',
       artist: String(raw.artist || 'Tuntematon artisti').trim() || 'Tuntematon artisti',
       title: String(raw.title || 'Nimetön albumi').trim() || 'Nimetön albumi',
       year: raw.year ? String(raw.year).trim() : '',
       cover: cleanCover,
+      manualCover: Boolean(raw.manualCover),
       source: raw.source ? String(raw.source) : ''
     };
     albumRegistry[album.id] = album;
@@ -692,6 +734,15 @@
   function registerAlbum(album) {
     const clean = sanitizeAlbum(album);
     return clean ? clean.id : '';
+  }
+
+  function syncAlbumAcrossStores(album) {
+    const clean = sanitizeAlbum(album);
+    if (!clean) return null;
+    reviews = reviews.map(r => r.id === clean.id ? { ...r, cover: clean.cover, manualCover: clean.manualCover } : r);
+    queue = queue.map(q => q.id === clean.id ? { ...q, cover: clean.cover, manualCover: clean.manualCover } : q);
+    persist();
+    return clean;
   }
 
   function hydrateRegistries() {
@@ -713,6 +764,117 @@
     if (found) {
       addToQueue(sanitizeAlbum(found));
     }
+  }
+
+  function pushModalHistoryState() {
+    if (!pushedModalState && window.history && typeof window.history.pushState === 'function') {
+      window.history.pushState({ levylokiModal: true }, '');
+      pushedModalState = true;
+    }
+  }
+
+  function closeModal(id, fromPopstate = false) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('open');
+    if (pushedModalState && !fromPopstate && window.history && typeof window.history.back === 'function') {
+      pushedModalState = false;
+      window.history.back();
+    } else if (fromPopstate) {
+      pushedModalState = false;
+    }
+  }
+
+  window.addEventListener('popstate', function () {
+    const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+    if (openModals.length > 0) {
+      openModals.forEach(m => m.classList.remove('open'));
+      pushedModalState = false;
+    }
+  });
+
+  function openManualCoverPanel(autoRun = true) {
+    if (!activeAlbum) return;
+    const box = document.getElementById('manualCoverBox');
+    const qInput = document.getElementById('manualCoverQuery');
+    box.style.display = 'block';
+    qInput.value = activeAlbum.title || '';
+    if (autoRun) {
+      searchManualCover();
+    }
+  }
+
+  function toggleManualCoverSearch() {
+    const box = document.getElementById('manualCoverBox');
+    const isOpen = box.style.display !== 'none';
+    if (isOpen) {
+      box.style.display = 'none';
+    } else {
+      openManualCoverPanel(true);
+    }
+  }
+
+  function applyManualCover(url) {
+    if (!url || !activeAlbum) return;
+    activeAlbum.cover = url;
+    activeAlbum.manualCover = true;
+    syncAlbumAcrossStores(activeAlbum);
+    document.getElementById('modalCover').src = url;
+    const cardImg = document.querySelector(`img.cover[data-album-id="${CSS.escape(activeAlbum.id)}"]`);
+    if (cardImg) cardImg.src = url;
+    renderReviews();
+    renderQueue();
+    showToast('Kansikuva tallennettu manuaalisena');
+  }
+
+  async function searchManualCover() {
+    const qInput = document.getElementById('manualCoverQuery');
+    const choicesBox = document.getElementById('manualCoverChoices');
+    const fallbackTitle = activeAlbum ? activeAlbum.title : '';
+    const query = ((qInput.value || '').trim() || fallbackTitle).trim();
+    if (!query) return;
+    qInput.value = query;
+    choicesBox.innerHTML = '<span style="font-size:12px; color:var(--muted);">Haetaan kansikuvia nimellä...</span>';
+
+    const urls = [];
+    try {
+      const dzRes = await fetch(`https://api.deezer.com/search/album?q=${encodeURIComponent(query)}&limit=8`);
+      if (dzRes.ok) {
+        const dzData = await dzRes.json();
+        (dzData.data || []).forEach(item => {
+          const u = item.cover_xl || item.cover_big || item.cover_medium || item.cover;
+          if (u && !urls.includes(u)) urls.push(u);
+        });
+      }
+    } catch {}
+
+    try {
+      const itRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=album&country=FI&limit=8`);
+      if (itRes.ok) {
+        const itData = await itRes.json();
+        (itData.results || []).forEach(item => {
+          if (item.artworkUrl100) {
+            const u = item.artworkUrl100.replace('100x100', '600x600');
+            if (!urls.includes(u)) urls.push(u);
+          }
+        });
+      }
+    } catch {}
+
+    if (!urls.length) {
+      choicesBox.innerHTML = '<span style="font-size:12px; color:var(--muted);">Ei kansikuvia tällä levyn nimellä.</span>';
+      return;
+    }
+
+    choicesBox.innerHTML = '';
+    urls.slice(0, 8).forEach(u => {
+      const img = document.createElement('img');
+      img.className = 'cover-choice';
+      img.src = u;
+      img.alt = 'Valitse kansi';
+      img.onclick = () => applyManualCover(u);
+      choicesBox.appendChild(img);
+    });
   }
 
   function slugifyFilename(text) {
@@ -973,66 +1135,22 @@
     renderDraftTracks();
   }
 
-  async function resolveCoverArtUrl(album) {
-    if (!album) return placeholderCover();
-    if (album.cover && !album.cover.startsWith('data:image/svg+xml')) {
-      return album.cover;
+  async function fetchDeezerTracks(deezerId) {
+    if (!deezerId) return [];
+    try {
+      const res = await fetch(`https://api.deezer.com/album/${encodeURIComponent(deezerId)}/tracks?limit=100`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const rows = Array.isArray(data.data) ? data.data : [];
+      return rows.map((tr, idx) => ({
+        number: idx + 1,
+        title: tr.title || 'Kappale',
+        score: null,
+        skipped: looksLikeInterlude(tr.title || '')
+      }));
+    } catch {
+      return [];
     }
-
-    if (album.mbReleaseId) {
-      if (Object.prototype.hasOwnProperty.call(caaCache, album.mbReleaseId)) {
-        if (caaCache[album.mbReleaseId]) return caaCache[album.mbReleaseId];
-      } else {
-        try {
-          const caaRes = await fetch(`https://coverartarchive.org/release/${encodeURIComponent(album.mbReleaseId)}`);
-          if (caaRes.ok) {
-            const caaData = await caaRes.json();
-            const imgs = Array.isArray(caaData.images) ? caaData.images : [];
-            const front = imgs.find(im => im.front) || imgs[0];
-            const thumbs = (front && front.thumbnails) || {};
-            const url = thumbs['500'] || thumbs.large || thumbs['250'] || (front && front.image) || '';
-            if (url) {
-              caaCache[album.mbReleaseId] = url;
-              return url;
-            }
-          }
-          caaCache[album.mbReleaseId] = '';
-        } catch {
-          caaCache[album.mbReleaseId] = '';
-        }
-      }
-    }
-
-    const q = encodeURIComponent(`${album.artist} ${album.title}`);
-    for (const country of ['FI', 'SE', 'GB', 'US']) {
-      try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=album&country=${country}&limit=5`);
-        if (res.ok) {
-          const data = await res.json();
-          const hit = (data.results || []).find(item => item.artworkUrl100);
-          if (hit && hit.artworkUrl100) {
-            return hit.artworkUrl100.replace('100x100', '600x600');
-          }
-        }
-      } catch {
-        // jatka seuraavaan maakauppaan
-      }
-    }
-
-    return placeholderCover();
-  }
-
-  async function enrichCoversForResults(albums) {
-    const targets = albums.filter(a => !a.cover || a.cover.startsWith('data:image/svg+xml')).slice(0, 12);
-    await Promise.allSettled(targets.map(async album => {
-      const foundCover = await resolveCoverArtUrl(album);
-      if (foundCover && !foundCover.startsWith('data:image/svg+xml')) {
-        album.cover = foundCover;
-        registerAlbum(album);
-        const imgEl = document.querySelector(`img.cover[data-album-id="${CSS.escape(album.id)}"]`);
-        if (imgEl) imgEl.src = foundCover;
-      }
-    }));
   }
 
   async function fetchMusicBrainzTracks(mbReleaseId) {
@@ -1074,7 +1192,21 @@
 
       let tracks = [];
 
-      if (activeAlbum.mbReleaseId) {
+      if (activeAlbum.deezerId) {
+        const dzList = await fetchDeezerTracks(activeAlbum.deezerId);
+        if (dzList.length) {
+          tracks = dzList.map(item => {
+            const prev = existingByName.get(item.title.toLowerCase());
+            return {
+              ...item,
+              score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+              skipped: prev ? Boolean(prev.skipped) : item.skipped
+            };
+          });
+        }
+      }
+
+      if (!tracks.length && activeAlbum.mbReleaseId) {
         const mbList = await fetchMusicBrainzTracks(activeAlbum.mbReleaseId);
         if (mbList.length) {
           tracks = mbList.map(item => {
@@ -1088,7 +1220,7 @@
         }
       }
 
-      if (!tracks.length && activeAlbum.id && !String(activeAlbum.id).startsWith('man_') && !String(activeAlbum.id).startsWith('mb_')) {
+      if (!tracks.length && activeAlbum.id && !String(activeAlbum.id).startsWith('man_') && !String(activeAlbum.id).startsWith('mb_') && !String(activeAlbum.id).startsWith('dz_')) {
         for (const country of ['FI', 'SE', 'GB', 'US']) {
           const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(activeAlbum.id)}&entity=song&country=${country}`);
           if (res.ok) {
@@ -1107,28 +1239,6 @@
                 };
               });
               break;
-            }
-          }
-        }
-      }
-
-      if (!tracks.length) {
-        const mbSearchUrl = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(`release:"${activeAlbum.title}" AND artist:"${activeAlbum.artist}"`)}&fmt=json&limit=5`;
-        const mbRes = await fetch(mbSearchUrl, { headers: MB_HEADERS });
-        if (mbRes.ok) {
-          const mbData = await mbRes.json();
-          const firstRel = Array.isArray(mbData.releases) && mbData.releases[0];
-          if (firstRel && firstRel.id) {
-            const mbList = await fetchMusicBrainzTracks(firstRel.id);
-            if (mbList.length) {
-              tracks = mbList.map(item => {
-                const prev = existingByName.get(item.title.toLowerCase());
-                return {
-                  ...item,
-                  score: prev ? normalizeOptionalTrackScore(prev.score) : null,
-                  skipped: prev ? Boolean(prev.skipped) : item.skipped
-                };
-              });
             }
           }
         }
@@ -1221,14 +1331,28 @@
     const normArtist = normalizeTextForMatch(albumArtist);
     const normTerm = normalizeTextForMatch(queryTerm);
     if (!normTerm) return true;
-
-    // Jos hakusana on esim. "children of bodom", vaaditaan että keskeiset sanat löytyvät artistista
     const words = normTerm.split(' ').filter(w => w.length > 2 && w !== 'the' && w !== 'and');
     if (words.length >= 2) {
-      const matchedCount = words.filter(w => normArtist.includes(w)).length;
-      return matchedCount >= Math.min(2, words.length);
+      return words.every(w => normArtist.includes(w));
     }
     return normArtist.includes(normTerm);
+  }
+
+  async function fetchAlbumsFromDeezer(term) {
+    const url = `https://api.deezer.com/search/album?q=${encodeURIComponent(term)}&limit=100`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('DZ HTTP ' + res.status);
+    const data = await res.json();
+    const rows = Array.isArray(data.data) ? data.data : [];
+    return rows.map((item, idx) => sanitizeAlbum({
+      id: item.id ? `dz_${item.id}` : `dz_${term}_${idx}`,
+      deezerId: item.id ? String(item.id) : '',
+      artist: (item.artist && item.artist.name) || 'Tuntematon artisti',
+      title: item.title || 'Nimetön albumi',
+      year: item.release_date ? String(item.release_date).slice(0, 4) : '',
+      cover: item.cover_xl || item.cover_big || item.cover_medium || item.cover || placeholderCover(),
+      source: 'Deezer'
+    }));
   }
 
   async function fetchAlbumsFromItunes(term, country = 'FI') {
@@ -1247,89 +1371,30 @@
     }));
   }
 
-  async function fetchAlbumsFromMusicBrainzByArtist(term) {
-    const luceneArtist = term.trim().split(/\s+/).map(w => `${w}*`).join(' AND ');
-    const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(`artist:(${luceneArtist})`)}&fmt=json&limit=100`;
-    const res = await fetch(url, { headers: MB_HEADERS });
-    if (!res.ok) throw new Error('MB Artist HTTP ' + res.status);
-    const data = await res.json();
-    const releases = Array.isArray(data.releases) ? data.releases : [];
-    return releases.map((rel, idx) => {
-      const artistCredits = Array.isArray(rel['artist-credit']) ? rel['artist-credit'] : [];
-      const artistName = artistCredits
-        .map(ac => (ac.artist && ac.artist.name) || ac.name || '')
-        .filter(Boolean)
-        .join(', ') || 'Tuntematon artisti';
-      const year = rel.date ? String(rel.date).slice(0, 4) : '';
-      const mbid = rel.id ? String(rel.id) : '';
-      return sanitizeAlbum({
-        id: mbid ? `mb_${mbid}` : `mb_${term}_${idx}`,
-        mbReleaseId: mbid,
-        artist: artistName,
-        title: rel.title || 'Nimetön albumi',
-        year,
-        cover: placeholderCover(),
-        source: 'MusicBrainz'
-      });
-    });
-  }
-
-  async function fetchAlbumsFromMusicBrainzGeneral(term) {
-    const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(term)}&fmt=json&limit=50`;
-    const res = await fetch(url, { headers: MB_HEADERS });
-    if (!res.ok) throw new Error('MB Gen HTTP ' + res.status);
-    const data = await res.json();
-    const releases = Array.isArray(data.releases) ? data.releases : [];
-    return releases.map((rel, idx) => {
-      const artistCredits = Array.isArray(rel['artist-credit']) ? rel['artist-credit'] : [];
-      const artistName = artistCredits
-        .map(ac => (ac.artist && ac.artist.name) || ac.name || '')
-        .filter(Boolean)
-        .join(', ') || 'Tuntematon artisti';
-      const year = rel.date ? String(rel.date).slice(0, 4) : '';
-      const mbid = rel.id ? String(rel.id) : '';
-      return sanitizeAlbum({
-        id: mbid ? `mb_${mbid}` : `mbg_${term}_${idx}`,
-        mbReleaseId: mbid,
-        artist: artistName,
-        title: rel.title || 'Nimetön albumi',
-        year,
-        cover: placeholderCover(),
-        source: 'MusicBrainz'
-      });
-    });
-  }
-
   document.getElementById('searchForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const term = document.getElementById('searchInput').value.trim();
     const box = document.getElementById('searchResults');
     if (!term) return;
-    box.innerHTML = '<div class="empty">Haetaan albumeita useasta tietokannasta...</div>';
+    box.innerHTML = '<div class="empty">Haetaan albumeita Deezeristä ja iTunesista...</div>';
 
     try {
       const itunesCountries = ['FI', 'SE', 'GB', 'US'];
-      const [itunesSettled, mbArtistSettled, mbGenSettled] = await Promise.all([
-        Promise.allSettled(itunesCountries.map(c => fetchAlbumsFromItunes(term, c))),
-        Promise.allSettled([fetchAlbumsFromMusicBrainzByArtist(term)]),
-        Promise.allSettled([fetchAlbumsFromMusicBrainzGeneral(term)])
+      const [dzSettled, itunesSettled] = await Promise.all([
+        Promise.allSettled([fetchAlbumsFromDeezer(term)]),
+        Promise.allSettled(itunesCountries.map(c => fetchAlbumsFromItunes(term, c)))
       ]);
 
+      const dzAlbums = dzSettled
+        .filter(r => r.status === 'fulfilled')
+        .flatMap(r => r.value)
+        .filter(Boolean);
       const itunesAlbums = itunesSettled
         .filter(r => r.status === 'fulfilled')
         .flatMap(r => r.value)
         .filter(Boolean);
-      const mbArtistAlbums = mbArtistSettled
-        .filter(r => r.status === 'fulfilled')
-        .flatMap(r => r.value)
-        .filter(Boolean);
-      const mbGenAlbums = mbGenSettled
-        .filter(r => r.status === 'fulfilled')
-        .flatMap(r => r.value)
-        .filter(Boolean);
 
-      // Pidetaan artistihaun tulokset ensisijaisena, jotta viralliset levyt eivät jää rajoitusten alle
-      const combinedRaw = [...mbArtistAlbums, ...itunesAlbums, ...mbGenAlbums];
+      const combinedRaw = [...dzAlbums, ...itunesAlbums];
 
       if (combinedRaw.length === 0) {
         throw new Error('verkkovirhe tai ei tuloksia');
@@ -1337,7 +1402,7 @@
 
       const normTerm = normalizeTextForMatch(term);
       const artistMatched = combinedRaw.filter(a => matchesQueryArtist(a.artist, normTerm));
-      const pool = artistMatched.length >= 3 ? artistMatched : combinedRaw;
+      const pool = artistMatched.length > 0 ? artistMatched : combinedRaw;
 
       const seen = new Set();
       const uniqueResults = pool.filter(album => {
@@ -1382,8 +1447,6 @@
         `;
         box.appendChild(card);
       });
-
-      enrichCoversForResults(uniqueResults);
     } catch (err) {
       console.error('Haku epäonnistui:', err);
       box.innerHTML = `<div class="empty">Haku epäonnistui (${escapeHtml(err.message || 'verkkovirhe')}). Voit lisätä levyn käsin <strong>+ Lisää käsin</strong> -napista.</div>`;
@@ -1408,13 +1471,9 @@
     if (action === 'remove-queue') removeFromQueue(id);
   });
 
-  async function addToQueue(album) {
+  function addToQueue(album) {
     const clean = sanitizeAlbum(album);
     if (!clean) return;
-    if (clean.cover.startsWith('data:image/svg+xml')) {
-      clean.cover = await resolveCoverArtUrl(clean);
-      registerAlbum(clean);
-    }
     if (queue.some(q => q.id === clean.id)) {
       showToast('Levy on jo kuuntelujonossa');
       return;
@@ -1430,7 +1489,7 @@
     renderQueue();
   }
 
-  async function openReviewModal(album) {
+  function openReviewModal(album) {
     const clean = sanitizeAlbum(album);
     if (!clean) return;
     activeAlbum = clean;
@@ -1444,6 +1503,10 @@
     document.getElementById('modalTitle').textContent = clean.title;
     document.getElementById('modalArtist').textContent = clean.artist;
     document.getElementById('modalYear').textContent = clean.year || '';
+
+    document.getElementById('manualCoverBox').style.display = 'none';
+    document.getElementById('manualCoverQuery').value = clean.title || '';
+    document.getElementById('manualCoverChoices').innerHTML = '';
 
     draftVibeBonus = normalizeVibeBonus(existing ? existing.vibeBonus : 0);
     document.getElementById('vibeSlider').value = draftVibeBonus;
@@ -1464,25 +1527,16 @@
 
     recalculateAutomaticScore(existing ? existing.score : null);
     renderDraftTracks();
+    pushModalHistoryState();
     document.getElementById('reviewModal').classList.add('open');
 
-    if (clean.cover.startsWith('data:image/svg+xml')) {
-      const resolved = await resolveCoverArtUrl(clean);
-      if (resolved && !resolved.startsWith('data:image/svg+xml')) {
-        clean.cover = resolved;
-        activeAlbum = clean;
-        registerAlbum(clean);
-        modalCoverEl.src = resolved;
-      }
+    if (clean.manualCover) {
+      openManualCoverPanel(true);
     }
 
     if (!draftTracks.length && !String(clean.id || '').startsWith('man_')) {
       fetchTracksForActiveAlbum(false);
     }
-  }
-
-  function closeModal(id) {
-    document.getElementById(id).classList.remove('open');
   }
 
   function saveReview() {
@@ -1646,6 +1700,7 @@
     document.getElementById('manArtist').value = '';
     document.getElementById('manTitle').value = '';
     document.getElementById('manYear').value = '';
+    pushModalHistoryState();
     document.getElementById('manualModal').classList.add('open');
   }
 
