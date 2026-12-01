@@ -513,7 +513,7 @@
       <button type="button" class="btn-secondary btn-sm" onclick="openManualModal()">+ Lisää käsin</button>
     </div>
     <div id="searchResults">
-      <div class="empty">Kirjoita hakukenttään bändin tai levyn nimi (esim. <em>Children of Bodom Follow the Reaper</em>) ja paina <strong>Hae</strong>.</div>
+      <div class="empty">Kirjoita hakukenttään bändin tai levyn nimi (esim. <em>Children of Bodom</em>) ja paina <strong>Hae</strong>.</div>
     </div>
   </section>
 
@@ -1207,6 +1207,30 @@
     return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='120' height='120' fill='%23f1eee8'/%3E%3Ccircle cx='60' cy='60' r='36' fill='%23121316' stroke='%23b85321' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='10' fill='%23c98214'/%3E%3C/svg%3E";
   }
 
+  function normalizeTextForMatch(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function matchesQueryArtist(albumArtist, queryTerm) {
+    const normArtist = normalizeTextForMatch(albumArtist);
+    const normTerm = normalizeTextForMatch(queryTerm);
+    if (!normTerm) return true;
+
+    // Jos hakusana on esim. "children of bodom", vaaditaan että keskeiset sanat löytyvät artistista
+    const words = normTerm.split(' ').filter(w => w.length > 2 && w !== 'the' && w !== 'and');
+    if (words.length >= 2) {
+      const matchedCount = words.filter(w => normArtist.includes(w)).length;
+      return matchedCount >= Math.min(2, words.length);
+    }
+    return normArtist.includes(normTerm);
+  }
+
   async function fetchAlbumsFromItunes(term, country = 'FI') {
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&country=${encodeURIComponent(country)}&limit=100`;
     const res = await fetch(url);
@@ -1223,10 +1247,11 @@
     }));
   }
 
-  async function fetchAlbumsFromMusicBrainzReleases(term) {
-    const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(term)}&fmt=json&limit=50`;
+  async function fetchAlbumsFromMusicBrainzByArtist(term) {
+    const luceneArtist = term.trim().split(/\s+/).map(w => `${w}*`).join(' AND ');
+    const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(`artist:(${luceneArtist})`)}&fmt=json&limit=100`;
     const res = await fetch(url, { headers: MB_HEADERS });
-    if (!res.ok) throw new Error('MB HTTP ' + res.status);
+    if (!res.ok) throw new Error('MB Artist HTTP ' + res.status);
     const data = await res.json();
     const releases = Array.isArray(data.releases) ? data.releases : [];
     return releases.map((rel, idx) => {
@@ -1249,25 +1274,26 @@
     });
   }
 
-  async function fetchAlbumsFromMusicBrainzGroups(term) {
-    const url = `https://musicbrainz.org/ws/2/release-group/?query=${encodeURIComponent(term)}&fmt=json&limit=50`;
+  async function fetchAlbumsFromMusicBrainzGeneral(term) {
+    const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(term)}&fmt=json&limit=50`;
     const res = await fetch(url, { headers: MB_HEADERS });
-    if (!res.ok) throw new Error('MB RG HTTP ' + res.status);
+    if (!res.ok) throw new Error('MB Gen HTTP ' + res.status);
     const data = await res.json();
-    const groups = Array.isArray(data['release-groups']) ? data['release-groups'] : [];
-    return groups.map((rg, idx) => {
-      const artistCredits = Array.isArray(rg['artist-credit']) ? rg['artist-credit'] : [];
+    const releases = Array.isArray(data.releases) ? data.releases : [];
+    return releases.map((rel, idx) => {
+      const artistCredits = Array.isArray(rel['artist-credit']) ? rel['artist-credit'] : [];
       const artistName = artistCredits
         .map(ac => (ac.artist && ac.artist.name) || ac.name || '')
         .filter(Boolean)
         .join(', ') || 'Tuntematon artisti';
-      const firstDate = rg['first-release-date'] ? String(rg['first-release-date']).slice(0, 4) : '';
-      const rgid = rg.id ? String(rg.id) : '';
+      const year = rel.date ? String(rel.date).slice(0, 4) : '';
+      const mbid = rel.id ? String(rel.id) : '';
       return sanitizeAlbum({
-        id: rgid ? `mbrg_${rgid}` : `mbrg_${term}_${idx}`,
+        id: mbid ? `mb_${mbid}` : `mbg_${term}_${idx}`,
+        mbReleaseId: mbid,
         artist: artistName,
-        title: rg.title || 'Nimetön albumi',
-        year: firstDate,
+        title: rel.title || 'Nimetön albumi',
+        year,
         cover: placeholderCover(),
         source: 'MusicBrainz'
       });
@@ -1283,41 +1309,46 @@
 
     try {
       const itunesCountries = ['FI', 'SE', 'GB', 'US'];
-      const [itunesSettled, mbRelSettled, mbRgSettled] = await Promise.all([
+      const [itunesSettled, mbArtistSettled, mbGenSettled] = await Promise.all([
         Promise.allSettled(itunesCountries.map(c => fetchAlbumsFromItunes(term, c))),
-        Promise.allSettled([fetchAlbumsFromMusicBrainzReleases(term)]),
-        Promise.allSettled([fetchAlbumsFromMusicBrainzGroups(term)])
+        Promise.allSettled([fetchAlbumsFromMusicBrainzByArtist(term)]),
+        Promise.allSettled([fetchAlbumsFromMusicBrainzGeneral(term)])
       ]);
 
       const itunesAlbums = itunesSettled
         .filter(r => r.status === 'fulfilled')
         .flatMap(r => r.value)
         .filter(Boolean);
-      const mbRelAlbums = mbRelSettled
+      const mbArtistAlbums = mbArtistSettled
         .filter(r => r.status === 'fulfilled')
         .flatMap(r => r.value)
         .filter(Boolean);
-      const mbRgAlbums = mbRgSettled
+      const mbGenAlbums = mbGenSettled
         .filter(r => r.status === 'fulfilled')
         .flatMap(r => r.value)
         .filter(Boolean);
 
-      const combinedRaw = [...itunesAlbums, ...mbRelAlbums, ...mbRgAlbums];
+      // Pidetaan artistihaun tulokset ensisijaisena, jotta viralliset levyt eivät jää rajoitusten alle
+      const combinedRaw = [...mbArtistAlbums, ...itunesAlbums, ...mbGenAlbums];
 
       if (combinedRaw.length === 0) {
         throw new Error('verkkovirhe tai ei tuloksia');
       }
 
+      const normTerm = normalizeTextForMatch(term);
+      const artistMatched = combinedRaw.filter(a => matchesQueryArtist(a.artist, normTerm));
+      const pool = artistMatched.length >= 3 ? artistMatched : combinedRaw;
+
       const seen = new Set();
-      const uniqueResults = combinedRaw.filter(album => {
-        const cleanTitle = String(album.title || '')
-          .toLowerCase()
-          .replace(/\s*\(.*?\)\s*/g, ' ')
-          .replace(/\s*-\s*(remaster(ed)?|deluxe|edition|explicit|clean|bonus).*$/i, '')
-          .trim();
-        const cleanArtist = String(album.artist || '').toLowerCase().trim();
+      const uniqueResults = pool.filter(album => {
+        const cleanTitle = normalizeTextForMatch(
+          String(album.title || '')
+            .replace(/\s*\(.*?\)\s*/g, ' ')
+            .replace(/\s*-\s*(remaster(ed)?|deluxe|edition|explicit|clean|bonus|japan).*$/i, '')
+        );
+        const cleanArtist = normalizeTextForMatch(album.artist);
         const key = `${cleanArtist}|${cleanTitle}`;
-        if (seen.has(key)) return false;
+        if (!cleanTitle || seen.has(key)) return false;
         seen.add(key);
         return true;
       });
