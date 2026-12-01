@@ -3,27 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b131e" />
+  <meta name="theme-color" content="#efede8" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Levyloki" />
   <title>Levyloki</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230d1724'/%3E%3Ccircle cx='54' cy='58' r='36' fill='%23162231' stroke='%2323c483' stroke-width='2'/%3E%3Ccircle cx='54' cy='58' r='28' fill='none' stroke='%2323c483' stroke-opacity='.35' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='58' r='20' fill='none' stroke='%2323c483' stroke-opacity='.35' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='58' r='11' fill='%2323c483'/%3E%3Ccircle cx='54' cy='58' r='3' fill='%230d1724'/%3E%3Cg fill='%2334e89e' stroke='%230d1724' stroke-width='1.5'%3E%3Crect x='23' y='34' width='5' height='22' rx='2.5'/%3E%3Crect x='37' y='36' width='5' height='20' rx='2.5'/%3E%3Crect x='22' y='50' width='21' height='16' rx='6'/%3E%3Crect x='28' y='46' width='9' height='10' rx='3'/%3E%3C/g%3E%3Crect x='74' y='78' width='6' height='16' rx='2' fill='%2323c483'/%3E%3Crect x='83' y='68' width='6' height='26' rx='2' fill='%2323c483'/%3E%3Crect x='92' y='56' width='6' height='38' rx='2' fill='%2323c483'/%3E%3Crect x='101' y='42' width='6' height='52' rx='2' fill='%2334e89e'/%3E%3Cpolygon points='104,24 106.5,31 114,31 108,35.5 110,42.5 104,38 98,42.5 100,35.5 94,31 101.5,31' fill='%2334e89e'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='26' fill='%230d1724'/%3E%3Ccircle cx='54' cy='58' r='36' fill='%23162231' stroke='%2323c483' stroke-width='2'/%3E%3Ccircle cx='54' cy='58' r='28' fill='none' stroke='%2323c483' stroke-opacity='.35' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='58' r='20' fill='none' stroke='%2323c483' stroke-opacity='.35' stroke-width='1.5'/%3E%3Ccircle cx='54' cy='58' r='11' fill='%2323c483'/%3E%3Ccircle cx='54' cy='58' r='3' fill='%230d1724'/%3E%3Cg fill='%2334e89e' stroke='%230d1724' stroke-width='1.5'%3E%3Crect x='23' y='34' width='5' height='22' rx='2.5'/%3E%3Crect x='37' y='36' width='5' height='20' rx='2.5'/%3E%3Crect x='22' y='50' width='21' height='16' rx='6'/%3E%3Crect x='28' y='46' width='9' height='10' rx='3'/%3E%3C/g%3E%3Crect x='74' y='78' width='6' height='16' rx='2' fill='%2323c483'/%3E%3Crect x='83' y='68' width='6' height='26' rx='2' fill='%2323c483'/%3E%3Crect x='92' y='56' width='6' height='38' rx='2' fill='%2323c483'/%3E%3Crect x='101' y='42' width='6' height='52' rx='2' fill='%2334e89e'/%3E%3Cpolygon points='104,24 106.5,31 114,31 108,35.5 110,42.5 104,38 98,42.5 100,35.5 94,31 101.5,31' fill='%2334e89e'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
   <style>
     :root {
-      --bg: #0b131e;
-      --card: #131f2e;
-      --card-2: #19283b;
-      --border: #22354d;
-      --accent: #23c483;
-      --accent-bright: #34e89e;
-      --text: #f0f5fa;
-      --muted: #8ea3ba;
-      --danger: #ef5350;
-      --gold: #f5b942;
+      --bg: #efede8;
+      --card: #faf9f6;
+      --card-2: #f1eee8;
+      --border: #d4cfc5;
+      --accent: #121316;
+      --accent-bright: #b85321;
+      --copper: #b85321;
+      --gold: #c98214;
+      --text: #121316;
+      --muted: #5c5852;
+      --danger: #c63b2f;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -37,28 +38,38 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(11, 19, 30, 0.94);
+      background: rgba(239, 237, 232, 0.95);
       backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1.5px solid var(--border);
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; color: var(--text); font-weight: 800; }
     .status-pill {
       font-size: 11px;
-      color: var(--accent-bright);
-      background: rgba(35, 196, 131, 0.14);
-      border: 1px solid rgba(35, 196, 131, 0.35);
+      color: var(--copper);
+      background: rgba(184, 83, 33, 0.1);
+      border: 1px solid rgba(184, 83, 33, 0.3);
       padding: 4px 9px;
       border-radius: 999px;
       display: flex;
       align-items: center;
       gap: 6px;
+      font-weight: 700;
     }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-bright); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--copper); }
     main { max-width: 600px; margin: 0 auto; padding: 14px; }
     .view { display: none; }
     .view.active { display: block; }
@@ -78,10 +89,10 @@
       font-size: 16px;
       outline: none;
     }
-    input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+    input[type="text"]:focus, textarea:focus, select:focus { border-color: var(--accent); }
     button {
       background: var(--accent);
-      color: #062115;
+      color: #faf9f6;
       border: none;
       border-radius: 12px;
       padding: 12px 16px;
@@ -100,9 +111,9 @@
       color: #06180c;
     }
     .btn-danger {
-      background: rgba(239, 83, 80, 0.15);
-      color: #ff8a80;
-      border: 1px solid rgba(239, 83, 80, 0.35);
+      background: rgba(198, 59, 47, 0.12);
+      color: #a8281d;
+      border: 1px solid rgba(198, 59, 47, 0.35);
     }
     .btn-sm { padding: 8px 11px; font-size: 13px; border-radius: 9px; }
 
@@ -112,6 +123,7 @@
       border-radius: 14px;
       padding: 12px;
       margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(18, 19, 22, 0.04);
     }
     .album-row {
       display: flex;
@@ -124,6 +136,7 @@
       border-radius: 10px;
       object-fit: cover;
       background: var(--card-2);
+      border: 1px solid var(--border);
       flex-shrink: 0;
     }
     .info { flex: 1; min-width: 0; }
@@ -153,9 +166,9 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      background: rgba(245, 185, 66, 0.15);
-      color: var(--gold);
-      border: 1px solid rgba(245, 185, 66, 0.4);
+      background: rgba(184, 83, 33, 0.12);
+      color: var(--copper);
+      border: 1px solid rgba(184, 83, 33, 0.35);
       font-weight: 800;
       font-size: 13px;
       padding: 3px 8px;
@@ -167,9 +180,9 @@
       margin-left: 6px;
       font-size: 11px;
       font-weight: 700;
-      color: var(--accent-bright);
-      background: rgba(35, 196, 131, 0.12);
-      border: 1px solid rgba(35, 196, 131, 0.3);
+      color: var(--copper);
+      background: rgba(201, 130, 20, 0.14);
+      border: 1px solid rgba(201, 130, 20, 0.35);
       padding: 2px 7px;
       border-radius: 999px;
     }
@@ -177,7 +190,7 @@
       display: inline-flex;
       align-items: center;
       gap: 2px;
-      color: var(--gold);
+      color: var(--copper);
       font-size: 16px;
       letter-spacing: 1px;
     }
@@ -190,8 +203,8 @@
       font-size: 32px;
     }
     .auto-score-card {
-      background: linear-gradient(180deg, rgba(25, 40, 59, 0.98) 0%, rgba(18, 30, 45, 0.98) 100%);
-      border: 1px solid rgba(245, 185, 66, 0.38);
+      background: var(--card-2);
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 10px;
@@ -204,7 +217,7 @@
       margin-bottom: 6px;
     }
     .score-sub-box {
-      background: rgba(11, 19, 30, 0.55);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
@@ -218,7 +231,7 @@
     .score-sub-val {
       font-size: 22px;
       font-weight: 800;
-      color: var(--accent-bright);
+      color: var(--copper);
       margin-top: 2px;
     }
     .vibe-box {
@@ -237,14 +250,14 @@
     .vibe-val {
       font-weight: 800;
       font-size: 16px;
-      color: var(--accent-bright);
+      color: var(--copper);
     }
     .review-note {
       margin-top: 8px;
       padding-top: 8px;
       border-top: 1px solid var(--border);
       font-size: 13px;
-      color: #d6e2ee;
+      color: var(--text);
       line-height: 1.4;
       white-space: pre-wrap;
     }
@@ -263,8 +276,8 @@
       flex-wrap: wrap;
     }
     .track-avg-banner {
-      background: rgba(35, 196, 131, 0.1);
-      border: 1px solid rgba(35, 196, 131, 0.28);
+      background: rgba(184, 83, 33, 0.1);
+      border: 1px solid rgba(184, 83, 33, 0.3);
       border-radius: 10px;
       padding: 8px 11px;
       margin-bottom: 10px;
@@ -284,7 +297,7 @@
       gap: 8px;
     }
     .track-item.skipped {
-      opacity: 0.62;
+      opacity: 0.6;
       border-style: dashed;
     }
     .track-left {
@@ -324,15 +337,15 @@
       padding: 6px 8px;
       font-size: 11px;
       border-radius: 8px;
-      background: rgba(142, 163, 186, 0.14);
+      background: var(--card);
       color: var(--muted);
       border: 1px solid var(--border);
       font-weight: 700;
     }
     .skip-btn.active {
-      background: rgba(245, 185, 66, 0.18);
-      color: var(--gold);
-      border-color: rgba(245, 185, 66, 0.45);
+      background: rgba(184, 83, 33, 0.16);
+      color: var(--copper);
+      border-color: rgba(184, 83, 33, 0.45);
     }
     .track-summary-list {
       margin-top: 8px;
@@ -362,7 +375,7 @@
       padding: 10px;
       text-align: center;
     }
-    .stat-num { font-size: 20px; font-weight: 800; color: var(--accent-bright); }
+    .stat-num { font-size: 20px; font-weight: 800; color: var(--copper); }
     .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     .empty {
@@ -377,8 +390,8 @@
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(11, 19, 30, 0.97);
-      border-top: 1px solid var(--border);
+      background: var(--accent);
+      border-top: 1px solid var(--accent);
       display: flex;
       justify-content: space-around;
       padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
@@ -386,7 +399,7 @@
     }
     .nav-btn {
       background: transparent;
-      color: var(--muted);
+      color: #c8c4bc;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -397,13 +410,13 @@
       border-radius: 10px;
       flex: 1;
     }
-    .nav-btn.active { color: var(--accent-bright); background: rgba(35, 196, 131, 0.12); }
+    .nav-btn.active { color: #faf9f6; background: rgba(250, 249, 246, 0.14); font-weight: 700; }
     .nav-icon { font-size: 18px; line-height: 1; }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(18, 19, 22, 0.58);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -412,7 +425,7 @@
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card);
-      border-top: 1px solid var(--border);
+      border-top: 1.5px solid var(--border);
       border-radius: 20px 20px 0 0;
       width: 100%;
       max-width: 600px;
@@ -422,14 +435,14 @@
     }
     .vibe-slider {
       width: 100%;
-      accent-color: var(--accent-bright);
+      accent-color: var(--accent);
       margin: 8px 0 2px;
     }
     .score-display {
       font-size: 40px;
       line-height: 1.05;
       font-weight: 900;
-      color: var(--gold);
+      color: var(--copper);
       text-align: center;
       letter-spacing: -0.5px;
       margin-top: 4px;
@@ -440,7 +453,7 @@
       left: 50%;
       transform: translateX(-50%);
       background: var(--accent);
-      color: #052014;
+      color: #faf9f6;
       font-weight: 700;
       font-size: 13px;
       padding: 8px 14px;
@@ -454,25 +467,7 @@
 
 <header>
   <div class="brand">
-    <svg width="34" height="34" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-      <rect width="120" height="120" rx="26" fill="#132234" stroke="#23c483" stroke-width="3"/>
-      <circle cx="54" cy="58" r="35" fill="#0d1724" stroke="#23c483" stroke-width="2.5"/>
-      <circle cx="54" cy="58" r="26" fill="none" stroke="#23c483" stroke-opacity="0.4" stroke-width="1.5"/>
-      <circle cx="54" cy="58" r="18" fill="none" stroke="#23c483" stroke-opacity="0.4" stroke-width="1.5"/>
-      <circle cx="54" cy="58" r="10" fill="#23c483"/>
-      <circle cx="54" cy="58" r="3" fill="#0d1724"/>
-      <g fill="#34e89e" stroke="#0d1724" stroke-width="2">
-        <rect x="21" y="32" width="6" height="24" rx="3"/>
-        <rect x="37" y="34" width="6" height="22" rx="3"/>
-        <rect x="20" y="50" width="24" height="18" rx="7"/>
-        <rect x="27" y="45" width="10" height="11" rx="3"/>
-      </g>
-      <rect x="74" y="78" width="6" height="16" rx="2" fill="#23c483"/>
-      <rect x="83" y="68" width="6" height="26" rx="2" fill="#23c483"/>
-      <rect x="92" y="56" width="6" height="38" rx="2" fill="#23c483"/>
-      <rect x="101" y="42" width="6" height="52" rx="2" fill="#34e89e"/>
-      <polygon points="104,23 106.5,30 114,30 108,34.5 110,41.5 104,37 98,41.5 100,35.5 94,31 101.5,31" fill="#34e89e"/>
-    </svg>
+    <img class="brand-logo" src="./logo.png" alt="Levyloki logo" />
     <h1>Levyloki</h1>
   </div>
   <div class="status-pill"><span class="dot"></span>Valmiina</div>
@@ -561,7 +556,7 @@
         </div>
       </div>
 
-      <div id="scoreFormulaHint" style="font-size:12px; color:#c6d5e6; text-align:center; margin-top:4px; font-weight:600;">Anna pisteitä ensimmäiselle biisille – keskiarvo lasketaan heti</div>
+      <div id="scoreFormulaHint" style="font-size:12px; color:var(--muted); text-align:center; margin-top:4px; font-weight:600;">Anna pisteitä ensimmäiselle biisille – välistä jätetyt eivät vaikuta</div>
     </div>
 
     <div class="vibe-box">
@@ -770,9 +765,9 @@
       if (s >= i) {
         html += '<span>★</span>';
       } else if (s >= i - 0.5) {
-        html += '<span style="position:relative;display:inline-block;width:1em;color:#2f4561;">★<span style="position:absolute;left:0;top:0;width:50%;overflow:hidden;color:var(--gold);">★</span></span>';
+        html += '<span style="position:relative;display:inline-block;width:1em;color:#d8d3c8;">★<span style="position:absolute;left:0;top:0;width:50%;overflow:hidden;color:var(--copper);">★</span></span>';
       } else {
-        html += '<span style="color:#2f4561;">★</span>';
+        html += '<span style="color:#d8d3c8;">★</span>';
       }
     }
     html += '</span>';
@@ -782,7 +777,7 @@
   function renderComputedStarPicker(score) {
     const picker = document.getElementById('starPicker');
     if (score === null) {
-      picker.innerHTML = '<span style="color:#2f4561;">★★★★★</span>';
+      picker.innerHTML = '<span style="color:#d8d3c8;">★★★★★</span>';
       return;
     }
     picker.innerHTML = renderStarsHtml(score);
@@ -1036,7 +1031,7 @@
   }
 
   function placeholderCover() {
-    return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='120' height='120' fill='%2319283b'/%3E%3Ccircle cx='60' cy='60' r='36' fill='%230d1724' stroke='%2323c483' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='10' fill='%2323c483'/%3E%3C/svg%3E";
+    return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='120' height='120' fill='%23f1eee8'/%3E%3Ccircle cx='60' cy='60' r='36' fill='%23121316' stroke='%23b85321' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='10' fill='%23c98214'/%3E%3C/svg%3E";
   }
 
   document.getElementById('searchForm').addEventListener('submit', async function (e) {
@@ -1238,8 +1233,8 @@
         const rowsHtml = ratedOrSkipped.map(t => {
           const ts = normalizeOptionalTrackScore(t.score);
           const rightLabel = t.skipped
-            ? `<span style="color:var(--gold);">Ohitettu (intro/välisoitto)</span>`
-            : `<span style="color:var(--gold); font-weight:700;">${ts !== null ? ts.toFixed(1) + ' ★' : '–'}</span>`;
+            ? `<span style="color:var(--copper);">Ohitettu (intro/välisoitto)</span>`
+            : `<span style="color:var(--copper); font-weight:700;">${ts !== null ? ts.toFixed(1) + ' ★' : '–'}</span>`;
           return `<div class="track-summary-row"><span>${t.number ? t.number + '. ' : ''}${escapeHtml(t.title)}</span>${rightLabel}</div>`;
         }).join('');
         tracksSummaryHtml = `<div class="track-summary-list">${rowsHtml}</div>`;
