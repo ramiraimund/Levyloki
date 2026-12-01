@@ -513,7 +513,7 @@
       <button type="button" class="btn-secondary btn-sm" onclick="openManualModal()">+ Lisää käsin</button>
     </div>
     <div id="searchResults">
-      <div class="empty">Kirjoita hakukenttään bändin tai levyn nimi (esim. <em>Metallica</em> tai <em>Amorphis</em>) ja paina <strong>Hae</strong>.</div>
+      <div class="empty">Kirjoita hakukenttään bändin tai levyn nimi (esim. <em>Children of Bodom</em>) ja paina <strong>Hae</strong>.</div>
     </div>
   </section>
 
@@ -971,27 +971,32 @@
 
       let tracks = [];
       if (activeAlbum.id && !String(activeAlbum.id).startsWith('man_')) {
-        const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(activeAlbum.id)}&entity=song`);
-        if (res.ok) {
-          const data = await res.json();
-          tracks = (data.results || [])
-            .filter(item => item.wrapperType === 'track' && item.trackName)
-            .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0))
-            .map((item, i) => {
-              const prev = existingByName.get(item.trackName.toLowerCase());
-              return {
-                number: item.trackNumber || (i + 1),
-                title: item.trackName,
-                score: prev ? normalizeOptionalTrackScore(prev.score) : null,
-                skipped: prev ? Boolean(prev.skipped) : looksLikeInterlude(item.trackName)
-              };
-            });
+        for (const country of ['FI', 'SE', 'GB', 'US']) {
+          const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(activeAlbum.id)}&entity=song&country=${country}`);
+          if (res.ok) {
+            const data = await res.json();
+            const found = (data.results || [])
+              .filter(item => item.wrapperType === 'track' && item.trackName)
+              .sort((a, b) => (a.trackNumber || 0) - (b.trackNumber || 0));
+            if (found.length) {
+              tracks = found.map((item, i) => {
+                const prev = existingByName.get(item.trackName.toLowerCase());
+                return {
+                  number: item.trackNumber || (i + 1),
+                  title: item.trackName,
+                  score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+                  skipped: prev ? Boolean(prev.skipped) : looksLikeInterlude(item.trackName)
+                };
+              });
+              break;
+            }
+          }
         }
       }
 
       if (!tracks.length) {
         const q = encodeURIComponent(`${activeAlbum.artist} ${activeAlbum.title}`);
-        const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=40`);
+        const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&country=FI&limit=60`);
         if (res.ok) {
           const data = await res.json();
           const albumLower = String(activeAlbum.title || '').toLowerCase();
@@ -1061,24 +1066,56 @@
     return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='120' height='120' fill='%23f1eee8'/%3E%3Ccircle cx='60' cy='60' r='36' fill='%23121316' stroke='%23b85321' stroke-width='3'/%3E%3Ccircle cx='60' cy='60' r='10' fill='%23c98214'/%3E%3C/svg%3E";
   }
 
+  async function fetchAlbumsFromItunes(term, country = 'FI') {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&country=${encodeURIComponent(country)}&limit=100`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    return Array.isArray(data.results) ? data.results : [];
+  }
+
   document.getElementById('searchForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     const term = document.getElementById('searchInput').value.trim();
     const box = document.getElementById('searchResults');
     if (!term) return;
-    box.innerHTML = '<div class="empty">Haetaan albumeita...</div>';
+    box.innerHTML = '<div class="empty">Haetaan albumeita useammasta kaupasta...</div>';
 
     try {
-      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=20`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (!data.results || data.results.length === 0) {
+      const countries = ['FI', 'SE', 'GB', 'US'];
+      const settled = await Promise.allSettled(
+        countries.map(c => fetchAlbumsFromItunes(term, c))
+      );
+      const rawResults = settled
+        .filter(r => r.status === 'fulfilled')
+        .flatMap(r => r.value);
+
+      if (rawResults.length === 0 && settled.every(r => r.status === 'rejected')) {
+        throw new Error('verkkovirhe');
+      }
+
+      const seen = new Set();
+      const uniqueResults = rawResults.filter(item => {
+        const cleanTitle = String(item.collectionName || '')
+          .toLowerCase()
+          .replace(/\s*\(.*?\)\s*/g, ' ')
+          .replace(/\s*-\s*(remaster(ed)?|deluxe|edition|explicit|clean).*$/i, '')
+          .trim();
+        const cleanArtist = String(item.artistName || '').toLowerCase().trim();
+        const key = item.collectionId
+          ? `id:${item.collectionId}`
+          : `name:${cleanArtist}|${cleanTitle}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+      if (uniqueResults.length === 0) {
         box.innerHTML = '<div class="empty">Ei tuloksia. Kokeile toista hakusanaa tai lisää levy käsin.</div>';
         return;
       }
       box.innerHTML = '';
-      data.results.forEach((item, idx) => {
+      uniqueResults.forEach((item, idx) => {
         const album = {
           id: String(item.collectionId || (term + '_' + idx)),
           artist: item.artistName || 'Tuntematon artisti',
