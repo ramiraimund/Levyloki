@@ -509,11 +509,11 @@
       <button type="submit">Hae</button>
     </form>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <span style="font-size:12px; color:var(--muted);">Hae albumi tai lisää käsin</span>
+      <span style="font-size:12px; color:var(--muted);">Haku: iTunes + MusicBrainz</span>
       <button type="button" class="btn-secondary btn-sm" onclick="openManualModal()">+ Lisää käsin</button>
     </div>
     <div id="searchResults">
-      <div class="empty">Kirjoita hakukenttään bändin tai levyn nimi (esim. <em>Children of Bodom</em>) ja paina <strong>Hae</strong>.</div>
+      <div class="empty">Kirjoita hakukenttään bändin tai levyn nimi (esim. <em>Children of Bodom Follow the Reaper</em>) ja paina <strong>Hae</strong>.</div>
     </div>
   </section>
 
@@ -660,6 +660,7 @@
 <script>
   const STORAGE_REVIEWS = 'levyloki_reviews_v1';
   const STORAGE_QUEUE = 'levyloki_queue_v1';
+  const MB_HEADERS = { 'Accept': 'application/json' };
 
   let reviews = JSON.parse(localStorage.getItem(STORAGE_REVIEWS) || '[]');
   let queue = JSON.parse(localStorage.getItem(STORAGE_QUEUE) || '[]');
@@ -669,36 +670,48 @@
   let currentComputedScore = null;
   const albumRegistry = {};
 
-  function registerAlbum(album) {
+  function sanitizeAlbum(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const cleanCover = raw.cover && String(raw.cover).trim()
+      ? String(raw.cover).trim()
+      : placeholderCover();
+    const album = {
+      id: String(raw.id || ('alb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
+      mbReleaseId: raw.mbReleaseId ? String(raw.mbReleaseId) : '',
+      artist: String(raw.artist || 'Tuntematon artisti').trim() || 'Tuntematon artisti',
+      title: String(raw.title || 'Nimetön albumi').trim() || 'Nimetön albumi',
+      year: raw.year ? String(raw.year).trim() : '',
+      cover: cleanCover,
+      source: raw.source ? String(raw.source) : ''
+    };
     albumRegistry[album.id] = album;
-    return album.id;
+    return album;
   }
 
-  function encodePayload(obj) {
-    return encodeURIComponent(JSON.stringify(obj));
+  function registerAlbum(album) {
+    const clean = sanitizeAlbum(album);
+    return clean ? clean.id : '';
   }
 
-  function decodePayload(str) {
-    try {
-      return JSON.parse(decodeURIComponent(str));
-    } catch {
-      return null;
+  function hydrateRegistries() {
+    reviews.forEach(r => sanitizeAlbum(r));
+    queue.forEach(q => sanitizeAlbum(q));
+  }
+
+  function openAlbumReviewById(id) {
+    const found = albumRegistry[id]
+      || reviews.find(r => r.id === id)
+      || queue.find(q => q.id === id);
+    if (found) {
+      openReviewModal(sanitizeAlbum(found));
     }
   }
 
-  function openReviewById(id) {
-    const album = albumRegistry[id] || reviews.find(r => r.id === id) || queue.find(q => q.id === id);
-    if (album) openReviewModal(album);
-  }
-
-  function openReviewByEncoded(encoded) {
-    const album = decodePayload(encoded);
-    if (album) openReviewModal(album);
-  }
-
   function addToQueueById(id) {
-    const album = albumRegistry[id];
-    if (album) addToQueue(album);
+    const found = albumRegistry[id];
+    if (found) {
+      addToQueue(sanitizeAlbum(found));
+    }
   }
 
   function slugifyFilename(text) {
@@ -959,6 +972,33 @@
     renderDraftTracks();
   }
 
+  async function fetchMusicBrainzTracks(mbReleaseId) {
+    if (!mbReleaseId) return [];
+    const url = `https://musicbrainz.org/ws/2/release/${encodeURIComponent(mbReleaseId)}?inc=recordings&fmt=json`;
+    const res = await fetch(url, { headers: MB_HEADERS });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const mediaList = Array.isArray(data.media) ? data.media : [];
+    const tracks = [];
+    let counter = 1;
+    mediaList.forEach(m => {
+      const list = Array.isArray(m.tracks) ? m.tracks : [];
+      list.forEach(tr => {
+        const name = tr.title || (tr.recording && tr.recording.title) || '';
+        if (name) {
+          tracks.push({
+            number: tr.position || counter,
+            title: name,
+            score: null,
+            skipped: looksLikeInterlude(name)
+          });
+          counter++;
+        }
+      });
+    });
+    return tracks;
+  }
+
   async function fetchTracksForActiveAlbum(notify = false) {
     if (!activeAlbum) return;
     const info = document.getElementById('trackAvgInfo');
@@ -970,7 +1010,22 @@
       );
 
       let tracks = [];
-      if (activeAlbum.id && !String(activeAlbum.id).startsWith('man_')) {
+
+      if (activeAlbum.mbReleaseId) {
+        const mbList = await fetchMusicBrainzTracks(activeAlbum.mbReleaseId);
+        if (mbList.length) {
+          tracks = mbList.map(item => {
+            const prev = existingByName.get(item.title.toLowerCase());
+            return {
+              ...item,
+              score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+              skipped: prev ? Boolean(prev.skipped) : item.skipped
+            };
+          });
+        }
+      }
+
+      if (!tracks.length && activeAlbum.id && !String(activeAlbum.id).startsWith('man_') && !String(activeAlbum.id).startsWith('mb_')) {
         for (const country of ['FI', 'SE', 'GB', 'US']) {
           const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(activeAlbum.id)}&entity=song&country=${country}`);
           if (res.ok) {
@@ -989,6 +1044,28 @@
                 };
               });
               break;
+            }
+          }
+        }
+      }
+
+      if (!tracks.length) {
+        const mbSearchUrl = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(`release:"${activeAlbum.title}" AND artist:"${activeAlbum.artist}"`)}&fmt=json&limit=5`;
+        const mbRes = await fetch(mbSearchUrl, { headers: MB_HEADERS });
+        if (mbRes.ok) {
+          const mbData = await mbRes.json();
+          const firstRel = Array.isArray(mbData.releases) && mbData.releases[0];
+          if (firstRel && firstRel.id) {
+            const mbList = await fetchMusicBrainzTracks(firstRel.id);
+            if (mbList.length) {
+              tracks = mbList.map(item => {
+                const prev = existingByName.get(item.title.toLowerCase());
+                return {
+                  ...item,
+                  score: prev ? normalizeOptionalTrackScore(prev.score) : null,
+                  skipped: prev ? Boolean(prev.skipped) : item.skipped
+                };
+              });
             }
           }
         }
@@ -1035,6 +1112,7 @@
   }
 
   function persist() {
+    hydrateRegistries();
     localStorage.setItem(STORAGE_REVIEWS, JSON.stringify(reviews));
     localStorage.setItem(STORAGE_QUEUE, JSON.stringify(queue));
     document.getElementById('revCount').textContent = reviews.length;
@@ -1071,7 +1149,68 @@
     const res = await fetch(url);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    return Array.isArray(data.results) ? data.results : [];
+    const rows = Array.isArray(data.results) ? data.results : [];
+    return rows.map((item, idx) => sanitizeAlbum({
+      id: String(item.collectionId || (term + '_it_' + idx)),
+      artist: item.artistName || 'Tuntematon artisti',
+      title: item.collectionName || 'Nimetön albumi',
+      year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
+      cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '600x600') : placeholderCover(),
+      source: 'iTunes'
+    }));
+  }
+
+  async function fetchAlbumsFromMusicBrainzReleases(term) {
+    const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(term)}&fmt=json&limit=50`;
+    const res = await fetch(url, { headers: MB_HEADERS });
+    if (!res.ok) throw new Error('MB HTTP ' + res.status);
+    const data = await res.json();
+    const releases = Array.isArray(data.releases) ? data.releases : [];
+    return releases.map((rel, idx) => {
+      const artistCredits = Array.isArray(rel['artist-credit']) ? rel['artist-credit'] : [];
+      const artistName = artistCredits
+        .map(ac => (ac.artist && ac.artist.name) || ac.name || '')
+        .filter(Boolean)
+        .join(', ') || 'Tuntematon artisti';
+      const year = rel.date ? String(rel.date).slice(0, 4) : '';
+      const mbid = rel.id ? String(rel.id) : '';
+      return sanitizeAlbum({
+        id: mbid ? `mb_${mbid}` : `mb_${term}_${idx}`,
+        mbReleaseId: mbid,
+        artist: artistName,
+        title: rel.title || 'Nimetön albumi',
+        year,
+        cover: mbid
+          ? `https://coverartarchive.org/release/${encodeURIComponent(mbid)}/front-250`
+          : placeholderCover(),
+        source: 'MusicBrainz'
+      });
+    });
+  }
+
+  async function fetchAlbumsFromMusicBrainzGroups(term) {
+    const url = `https://musicbrainz.org/ws/2/release-group/?query=${encodeURIComponent(term)}&fmt=json&limit=50`;
+    const res = await fetch(url, { headers: MB_HEADERS });
+    if (!res.ok) throw new Error('MB RG HTTP ' + res.status);
+    const data = await res.json();
+    const groups = Array.isArray(data['release-groups']) ? data['release-groups'] : [];
+    return groups.map((rg, idx) => {
+      const artistCredits = Array.isArray(rg['artist-credit']) ? rg['artist-credit'] : [];
+      const artistName = artistCredits
+        .map(ac => (ac.artist && ac.artist.name) || ac.name || '')
+        .filter(Boolean)
+        .join(', ') || 'Tuntematon artisti';
+      const firstDate = rg['first-release-date'] ? String(rg['first-release-date']).slice(0, 4) : '';
+      const rgid = rg.id ? String(rg.id) : '';
+      return sanitizeAlbum({
+        id: rgid ? `mbrg_${rgid}` : `mbrg_${term}_${idx}`,
+        artist: artistName,
+        title: rg.title || 'Nimetön albumi',
+        year: firstDate,
+        cover: placeholderCover(),
+        source: 'MusicBrainz'
+      });
+    });
   }
 
   document.getElementById('searchForm').addEventListener('submit', async function (e) {
@@ -1079,32 +1218,44 @@
     const term = document.getElementById('searchInput').value.trim();
     const box = document.getElementById('searchResults');
     if (!term) return;
-    box.innerHTML = '<div class="empty">Haetaan albumeita useammasta kaupasta...</div>';
+    box.innerHTML = '<div class="empty">Haetaan albumeita useasta tietokannasta...</div>';
 
     try {
-      const countries = ['FI', 'SE', 'GB', 'US'];
-      const settled = await Promise.allSettled(
-        countries.map(c => fetchAlbumsFromItunes(term, c))
-      );
-      const rawResults = settled
-        .filter(r => r.status === 'fulfilled')
-        .flatMap(r => r.value);
+      const itunesCountries = ['FI', 'SE', 'GB', 'US'];
+      const [itunesSettled, mbRelSettled, mbRgSettled] = await Promise.all([
+        Promise.allSettled(itunesCountries.map(c => fetchAlbumsFromItunes(term, c))),
+        Promise.allSettled([fetchAlbumsFromMusicBrainzReleases(term)]),
+        Promise.allSettled([fetchAlbumsFromMusicBrainzGroups(term)])
+      ]);
 
-      if (rawResults.length === 0 && settled.every(r => r.status === 'rejected')) {
-        throw new Error('verkkovirhe');
+      const itunesAlbums = itunesSettled
+        .filter(r => r.status === 'fulfilled')
+        .flatMap(r => r.value)
+        .filter(Boolean);
+      const mbRelAlbums = mbRelSettled
+        .filter(r => r.status === 'fulfilled')
+        .flatMap(r => r.value)
+        .filter(Boolean);
+      const mbRgAlbums = mbRgSettled
+        .filter(r => r.status === 'fulfilled')
+        .flatMap(r => r.value)
+        .filter(Boolean);
+
+      const combinedRaw = [...itunesAlbums, ...mbRelAlbums, ...mbRgAlbums];
+
+      if (combinedRaw.length === 0) {
+        throw new Error('verkkovirhe tai ei tuloksia');
       }
 
       const seen = new Set();
-      const uniqueResults = rawResults.filter(item => {
-        const cleanTitle = String(item.collectionName || '')
+      const uniqueResults = combinedRaw.filter(album => {
+        const cleanTitle = String(album.title || '')
           .toLowerCase()
           .replace(/\s*\(.*?\)\s*/g, ' ')
-          .replace(/\s*-\s*(remaster(ed)?|deluxe|edition|explicit|clean).*$/i, '')
+          .replace(/\s*-\s*(remaster(ed)?|deluxe|edition|explicit|clean|bonus).*$/i, '')
           .trim();
-        const cleanArtist = String(item.artistName || '').toLowerCase().trim();
-        const key = item.collectionId
-          ? `id:${item.collectionId}`
-          : `name:${cleanArtist}|${cleanTitle}`;
+        const cleanArtist = String(album.artist || '').toLowerCase().trim();
+        const key = `${cleanArtist}|${cleanTitle}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -1115,25 +1266,18 @@
         return;
       }
       box.innerHTML = '';
-      uniqueResults.forEach((item, idx) => {
-        const album = {
-          id: String(item.collectionId || (term + '_' + idx)),
-          artist: item.artistName || 'Tuntematon artisti',
-          title: item.collectionName || 'Nimetön albumi',
-          year: item.releaseDate ? item.releaseDate.slice(0, 4) : '',
-          cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '600x600') : placeholderCover()
-        };
+      uniqueResults.forEach(album => {
         registerAlbum(album);
 
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
           <div class="album-row">
-            <img class="cover" src="${escapeHtml(album.cover)}" alt="" />
+            <img class="cover" src="${escapeHtml(album.cover)}" onerror="this.onerror=null;this.src='${placeholderCover()}'" alt="" />
             <div class="info">
               <div class="title">${escapeHtml(album.title)}</div>
               <div class="artist">${escapeHtml(album.artist)}</div>
-              <div class="meta">${escapeHtml(album.year)}</div>
+              <div class="meta">${escapeHtml(album.year || '')}${album.source ? ' · ' + escapeHtml(album.source) : ''}</div>
             </div>
           </div>
           <div class="actions">
@@ -1157,16 +1301,27 @@
     if (!btn) return;
     const action = btn.getAttribute('data-action');
     const id = btn.getAttribute('data-id');
-    if (action === 'review') openReviewById(id);
+    if (action === 'review') openAlbumReviewById(id);
     if (action === 'queue') addToQueueById(id);
   });
 
+  document.getElementById('queueList').addEventListener('click', function (e) {
+    const btn = e.target.closest('button[data-action][data-id]');
+    if (!btn) return;
+    const action = btn.getAttribute('data-action');
+    const id = btn.getAttribute('data-id');
+    if (action === 'review-queue') openAlbumReviewById(id);
+    if (action === 'remove-queue') removeFromQueue(id);
+  });
+
   function addToQueue(album) {
-    if (queue.some(q => q.id === album.id)) {
+    const clean = sanitizeAlbum(album);
+    if (!clean) return;
+    if (queue.some(q => q.id === clean.id)) {
       showToast('Levy on jo kuuntelujonossa');
       return;
     }
-    queue.unshift({ ...album, addedAt: Date.now() });
+    queue.unshift({ ...clean, addedAt: Date.now() });
     persist();
     showToast('Lisätty kuuntelujonoon');
   }
@@ -1178,12 +1333,19 @@
   }
 
   function openReviewModal(album) {
-    activeAlbum = album;
-    const existing = reviews.find(r => r.id === album.id);
-    document.getElementById('modalCover').src = album.cover || placeholderCover();
-    document.getElementById('modalTitle').textContent = album.title;
-    document.getElementById('modalArtist').textContent = album.artist;
-    document.getElementById('modalYear').textContent = album.year || '';
+    const clean = sanitizeAlbum(album);
+    if (!clean) return;
+    activeAlbum = clean;
+    const existing = reviews.find(r => r.id === clean.id);
+    const modalCoverEl = document.getElementById('modalCover');
+    modalCoverEl.onerror = function () {
+      this.onerror = null;
+      this.src = placeholderCover();
+    };
+    modalCoverEl.src = clean.cover || placeholderCover();
+    document.getElementById('modalTitle').textContent = clean.title;
+    document.getElementById('modalArtist').textContent = clean.artist;
+    document.getElementById('modalYear').textContent = clean.year || '';
 
     draftVibeBonus = normalizeVibeBonus(existing ? existing.vibeBonus : 0);
     document.getElementById('vibeSlider').value = draftVibeBonus;
@@ -1206,7 +1368,7 @@
     renderDraftTracks();
     document.getElementById('reviewModal').classList.add('open');
 
-    if (!draftTracks.length && !String(album.id || '').startsWith('man_')) {
+    if (!draftTracks.length && !String(clean.id || '').startsWith('man_')) {
       fetchTracksForActiveAlbum(false);
     }
   }
@@ -1217,6 +1379,7 @@
 
   function saveReview() {
     if (!activeAlbum) return;
+    const cleanAlbum = sanitizeAlbum(activeAlbum);
     const vibeBonus = normalizeVibeBonus(document.getElementById('vibeSlider').value);
     const exactAvg = computeExactTrackAverage(draftTracks);
     const score = exactAvg !== null
@@ -1231,16 +1394,16 @@
       skipped: Boolean(t.skipped)
     }));
 
-    reviews = reviews.filter(r => r.id !== activeAlbum.id);
+    reviews = reviews.filter(r => r.id !== cleanAlbum.id);
     reviews.unshift({
-      ...activeAlbum,
+      ...cleanAlbum,
       score,
       vibeBonus,
       notes,
       tracks: cleanedTracks,
       reviewedAt: Date.now()
     });
-    queue = queue.filter(q => q.id !== activeAlbum.id);
+    queue = queue.filter(q => q.id !== cleanAlbum.id);
     persist();
     closeModal('reviewModal');
     renderReviews();
@@ -1284,11 +1447,11 @@
       return;
     }
     container.innerHTML = '';
-    list.forEach(r => {
-      const s = normalizeScore(r.score);
-      const vibe = normalizeVibeBonus(r.vibeBonus);
-      const encoded = encodePayload({ ...r, score: s, vibeBonus: vibe });
-      const tracks = Array.isArray(r.tracks) ? r.tracks : [];
+    list.forEach(rawReview => {
+      const r = sanitizeAlbum(rawReview);
+      const s = normalizeScore(rawReview.score);
+      const vibe = normalizeVibeBonus(rawReview.vibeBonus);
+      const tracks = Array.isArray(rawReview.tracks) ? rawReview.tracks : [];
       const ratedOrSkipped = tracks.filter(t => t.skipped || normalizeOptionalTrackScore(t.score) !== null);
       const skippedNames = tracks.filter(t => t.skipped).map(t => t.title);
 
@@ -1314,7 +1477,7 @@
       card.className = 'card';
       card.innerHTML = `
         <div class="album-row">
-          <img class="cover" src="${escapeHtml(r.cover || placeholderCover())}" alt="" />
+          <img class="cover" src="${escapeHtml(r.cover)}" onerror="this.onerror=null;this.src='${placeholderCover()}'" alt="" />
           <div class="info">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <div class="title">${escapeHtml(r.title)}</div>
@@ -1325,10 +1488,10 @@
             <div class="meta">${escapeHtml(r.year || '')}</div>
           </div>
         </div>
-        ${r.notes ? `<div class="review-note">${escapeHtml(r.notes)}</div>` : ''}
+        ${rawReview.notes ? `<div class="review-note">${escapeHtml(rawReview.notes)}</div>` : ''}
         ${tracksSummaryHtml}
         <div class="actions">
-          <button type="button" class="btn-secondary btn-sm" onclick="openReviewByEncoded('${encoded}')">Muokkaa</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="openAlbumReviewById('${escapeHtml(r.id)}')">Muokkaa</button>
           <a href="${spotifyUrl(r.artist, r.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
             <button type="button" class="btn-spotify btn-sm">Spotify</button>
           </a>
@@ -1346,13 +1509,13 @@
       return;
     }
     container.innerHTML = '';
-    queue.forEach(item => {
-      const encoded = encodePayload(item);
+    queue.forEach(rawItem => {
+      const item = sanitizeAlbum(rawItem);
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
         <div class="album-row">
-          <img class="cover" src="${escapeHtml(item.cover || placeholderCover())}" alt="" />
+          <img class="cover" src="${escapeHtml(item.cover)}" onerror="this.onerror=null;this.src='${placeholderCover()}'" alt="" />
           <div class="info">
             <div class="title">${escapeHtml(item.title)}</div>
             <div class="artist">${escapeHtml(item.artist)}</div>
@@ -1360,11 +1523,11 @@
           </div>
         </div>
         <div class="actions">
-          <button type="button" class="btn-sm" onclick="openReviewByEncoded('${encoded}')">⭐ Arvioi nyt</button>
+          <button type="button" class="btn-sm" data-action="review-queue" data-id="${escapeHtml(item.id)}">⭐ Arvioi nyt</button>
           <a href="${spotifyUrl(item.artist, item.title)}" target="_blank" rel="noopener" style="text-decoration:none;">
             <button type="button" class="btn-spotify btn-sm">Spotify</button>
           </a>
-          <button type="button" class="btn-danger btn-sm" onclick="removeFromQueue('${escapeHtml(item.id)}')">Poista</button>
+          <button type="button" class="btn-danger btn-sm" data-action="remove-queue" data-id="${escapeHtml(item.id)}">Poista</button>
         </div>
       `;
       container.appendChild(card);
@@ -1386,13 +1549,14 @@
       alert('Kirjoita vähintään artisti ja albumin nimi.');
       return null;
     }
-    return {
+    return sanitizeAlbum({
       id: 'man_' + Date.now(),
       artist,
       title,
       year,
-      cover: placeholderCover()
-    };
+      cover: placeholderCover(),
+      source: 'Käsin lisätty'
+    });
   }
 
   function addManualToQueue() {
@@ -1426,8 +1590,8 @@
     reader.onload = ev => {
       try {
         const parsed = JSON.parse(ev.target.result);
-        if (Array.isArray(parsed.reviews)) reviews = parsed.reviews;
-        if (Array.isArray(parsed.queue)) queue = parsed.queue;
+        if (Array.isArray(parsed.reviews)) reviews = parsed.reviews.map(sanitizeAlbum).filter(Boolean);
+        if (Array.isArray(parsed.queue)) queue = parsed.queue.map(sanitizeAlbum).filter(Boolean);
         persist();
         renderReviews();
         renderQueue();
